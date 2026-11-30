@@ -300,6 +300,21 @@ def test_spec_contract_fails_for_duplicate_checkpoints(pytester):
     result.stdout.fnmatch_lines(["*ckpt-shared*"])
 
 
+def test_spec_contract_passes_for_heads_of_one_checkpoint(pytester):
+    # Variants that share a file but are fit to different reference data,
+    # such as the heads of a multihead model, are different trained models.
+    write_project(
+        pytester,
+        contract="ModelSpecContract",
+        variant_info="variant_fakes:shared_checkpoint_heads_variant_info",
+    )
+
+    result, found = run(pytester)
+
+    assert "FAILED" not in outcomes(found)
+    result.stdout.fnmatch_lines(["*test_variant_info_checkpoints_are_unique PASSED*"])
+
+
 def test_spec_contract_fails_when_variant_info_misses_a_variant(pytester):
     write_project(
         pytester,

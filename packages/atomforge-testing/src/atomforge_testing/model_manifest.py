@@ -487,17 +487,22 @@ class ModelSpecContract(_ManifestCaseContract):
         variant_info = registration.load_variant_info()
         if variant_info is None:
             return
-        by_checkpoint: dict[str, list[str]] = {}
+        # Variants may share a file when they are fit to different reference
+        # data, as the heads of a multihead model are; otherwise a shared
+        # checkpoint means a variant field that has no effect.
+        by_model: dict[tuple, list[str]] = {}
         for variant in registration.model_spec.variants():
-            checkpoint = variant_info(variant).checkpoint
-            if checkpoint is not None:
-                by_checkpoint.setdefault(checkpoint, []).append(variant.variant_id)
-        shared = {c: ids for c, ids in by_checkpoint.items() if len(ids) > 1}
+            info = variant_info(variant)
+            if info.checkpoint is not None:
+                key = (info.checkpoint, info.training_data, info.level_of_theory)
+                by_model.setdefault(key, []).append(variant.variant_id)
+        shared = {key[0]: ids for key, ids in by_model.items() if len(ids) > 1}
 
         assert not shared, (
-            f"variants share checkpoints {shared}: each generated variant should "
-            "be one trained model. A variant field with no effect for some values "
-            "should be set to None by a mode='before' validator"
+            f"variants share checkpoints {shared} with the same training data "
+            "and level of theory: each generated variant should be one trained "
+            "model. A variant field with no effect for some values should be "
+            "set to None by a mode='before' validator"
         )
 
 
