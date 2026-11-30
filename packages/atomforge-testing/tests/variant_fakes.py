@@ -75,6 +75,18 @@ def shared_checkpoint_variant_info(spec) -> VariantInfo:
     return VariantInfo(checkpoint="ckpt-shared")
 
 
+# One file with a head per level of theory, as MACE's multihead models.
+_HEAD_LEVELS = {"a": "PBE", "b": "r2SCAN", "c": "wB97M-V"}
+
+
+def shared_checkpoint_heads_variant_info(spec) -> VariantInfo:
+    return VariantInfo(
+        training_data=("FakeSet",),
+        level_of_theory=_HEAD_LEVELS[spec.model],
+        checkpoint="ckpt-shared",
+    )
+
+
 def incomplete_variant_info(spec) -> VariantInfo:
     if spec.model == "b":
         raise KeyError(spec.model)

@@ -80,7 +80,7 @@ profile:
 |---|---|---|---|
 | `ModelManifestContract` | 4 | the manifest is a `ModelManifest`; the `pyproject.toml` entry point targets it; it converts to a registration and every path in it loads | |
 | `ModelManifestSymbolContract` | 8 | each symbol the manifest names loads and has the right type (spec, executor, properties, environment factory, metadata, resource capabilities, optional probe and task overrides) | |
-| `ModelSpecContract` | 12 | the factory's spec has the manifest's `kind`, survives a round trip through Python and JSON (specs reach the worker as JSON), defaults to the `tested` profile and rejects an unknown one; the spec generates variants with unique names that survive JSON, the factory's spec is one of them, and `variant_info`, if given, covers every variant with distinct checkpoints | |
+| `ModelSpecContract` | 12 | the factory's spec has the manifest's `kind`, survives a round trip through Python and JSON (specs reach the worker as JSON), defaults to the `tested` profile and rejects an unknown one; the spec generates variants with unique names that survive JSON, the factory's spec is one of them, and `variant_info`, if given, covers every variant, and variants that share a checkpoint differ in training data or level of theory | |
 | `ModelRegistryContract` | 4 | the installed package is found by `ModelRegistry.default()`, with the same kind, source and spec class | |
 | `ModelEnvironmentContract` | 6 × 2 profiles | the environment factory builds an `EnvironmentSpec`, the same one twice, and only from requirements, Python and channels its `DependencySummary` declares | |
 | `ModelEnvironmentResolutionContract` | 1 × 2 profiles | the environment provider (uv) resolves that environment | `--atomforge-environment` |

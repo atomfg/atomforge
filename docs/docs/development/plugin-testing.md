@@ -107,8 +107,9 @@ marks through inheritance.
   variants (`Spec.variants()`): there is at least one, their names are unique,
   each survives JSON, and the factory's spec is one of them (a failure here
   usually means a variant field is not brought to canonical form). With a
-  `variant_info` in the manifest, it covers every variant and no two variants
-  share a `checkpoint`.
+  `variant_info` in the manifest, it covers every variant, and two variants
+  share a `checkpoint` only if their `training_data` or `level_of_theory`
+  differ (the heads of a multihead model).
 - `ModelRegistryContract`: installed package discovery through `ModelRegistry`.
 - `ModelEnvironmentContract`: environment factory determinism, provider
   requirements, and dependency summary consistency.
