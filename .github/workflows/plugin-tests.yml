@@ -1,0 +1,104 @@
+name: Plugin tests
+
+# Reusable workflow that tests a model plugin of the atomfg workspace. Workspace
+# plugins take atomforge through relative path sources (../../atomforge/...), so
+# this checks both out in the workspace layout:
+#
+#   $GITHUB_WORKSPACE/atomforge                 atomfg/atomforge at `atomforge-ref`
+#   $GITHUB_WORKSPACE/plugins/<plugin repo>     the calling repository
+#
+# and runs the plugin's tests from its directory. Call it from the plugin:
+#
+#   jobs:
+#     test:
+#       uses: atomfg/atomforge/.github/workflows/plugin-tests.yml@main
+#       with:
+#         cache-paths: |
+#           ~/.cache/<where the model downloads its weights>
+#
+# Plugins made from the template outside the workspace pin atomforge through git
+# sources instead and use the template's own tests.yml.
+
+on:
+  workflow_call:
+    inputs:
+      atomforge-ref:
+        description: "atomforge branch, tag or commit to test against"
+        type: string
+        default: main
+      runtime:
+        description: "Also run the environment resolution and runtime tests"
+        type: boolean
+        default: true
+      cache-paths:
+        description: >-
+          Paths kept between runs (newline-separated), e.g. where the model
+          downloads its weights. Nothing is cached if empty.
+        type: string
+        default: ""
+      cache-key:
+        description: "Change it to start the cache afresh (e.g. new weights)"
+        type: string
+        default: v1
+      torch-index:
+        description: >-
+          Index the worker environments take torch from. The default Linux
+          wheels bundle CUDA and are several GB; empty uses PyPI.
+        type: string
+        default: https://download.pytorch.org/whl/cpu
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    env:
+      PLUGIN_DIR: plugins/${{ github.event.repository.name }}
+      # Affects only the worker environments the tests build; the plugin's own
+      # environment is installed from its uv.lock.
+      UV_INDEX: ${{ inputs.torch-index }}
+    steps:
+      - name: Check out the plugin
+        uses: actions/checkout@v4
+        with:
+          path: ${{ env.PLUGIN_DIR }}
+
+      - name: Check out atomforge (${{ inputs.atomforge-ref }})
+        uses: actions/checkout@v4
+        with:
+          repository: atomfg/atomforge
+          ref: ${{ inputs.atomforge-ref }}
+          path: atomforge
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: "**/uv.lock"
+
+      - name: Restore the model cache
+        if: inputs.runtime && inputs.cache-paths != ''
+        uses: actions/cache@v4
+        with:
+          path: ${{ inputs.cache-paths }}
+          key: plugin-models-${{ github.event.repository.name }}-${{ inputs.cache-key }}
+
+      # --locked fails when the plugin's uv.lock is out of date, including when
+      # atomforge changed its own dependencies: relock the plugin then.
+      - name: Install
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: uv sync --locked
+
+      - name: Wiring
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: uv run --no-sync pytest -rfE
+
+      - name: Environment resolution
+        if: inputs.runtime
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: uv run --no-sync pytest -rfE --atomforge-environment -m atomforge_environment
+
+      - name: Runtime
+        if: inputs.runtime
+        working-directory: ${{ env.PLUGIN_DIR }}
+        run: uv run --no-sync pytest -rfE --atomforge-runtime -m atomforge_runtime
