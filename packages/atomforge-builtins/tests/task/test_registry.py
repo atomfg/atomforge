@@ -97,3 +97,26 @@ def test_analyze_symmetry_registration_exposes_capabilities_and_environment(
         requirements=["ase", "pymatgen"],
         provider_requirements=["atomforge-builtins"],
     )
+
+
+def test_every_builtin_task_manifest_is_registered():
+    """Each task package with a manifest is reachable through the entry points.
+
+    The batch single-point task once lost its entry point in a refactor and
+    was unregistered without any test failing.
+    """
+    import importlib
+    import pkgutil
+
+    import atomforge_builtins.task as tasks
+
+    registry = TaskRegistry.default()
+    for package in pkgutil.iter_modules(tasks.__path__):
+        try:
+            module = importlib.import_module(
+                f"{tasks.__name__}.{package.name}.manifest"
+            )
+        except ModuleNotFoundError:
+            continue
+        manifest = getattr(module, f"{package.name}_manifest")
+        assert registry.get(manifest.kind) is not None, manifest.kind
