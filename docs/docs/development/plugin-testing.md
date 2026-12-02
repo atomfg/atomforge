@@ -122,6 +122,11 @@ marks through inheritance.
     `magmoms` one value per atom. Stress is requested on a periodic structure:
     the case's `runtime_structure` if it is periodic, otherwise
     `structures.periodic_bulk()`.
+  - The runtime structure (and the bulk used for stress) must lie within the
+    variant's declared [structure support](../concepts/models.md#structure-support);
+    otherwise the test fails and asks for a `runtime_structure` the variant
+    supports. A physics structure outside the support is skipped with the
+    reason. Declarations are trusted: no contract tries to verify them.
   - `test_declared_resources_execute_strictly[<profile>-<accelerator>-<precision>]`:
     a single point runs with `strict=True` for every accelerator and
     precision pair your `ResourceCapabilities` declares (each accelerator with

@@ -91,6 +91,20 @@ def _get_dependencies(model_registration):
         return "No dependency information available." + "\n"
 
 
+def _get_structure_support(model_registration):
+    from atomforge_core.model.metadata import VariantInfo
+
+    from atomforge.cli.model._support import support_lines
+
+    variant_info = model_registration.load_variant_info()
+    try:
+        spec = model_registration.model_spec()
+    except Exception:  # noqa: BLE001 - a spec with required fields has no default
+        return "No default variant." + "\n"
+    info = VariantInfo() if variant_info is None else variant_info(spec)
+    return support_lines(info)
+
+
 def get_supported_properties(model_registration):
     properties = model_registration.load_supported_properties()
     if properties:
@@ -130,6 +144,7 @@ def info_command(model_kind: str):
             ("Description", _get_description(handle)),
             ("Basic Info", get_basic_info(handle)),
             ("Supported Properties", get_supported_properties(handle)),
+            ("Structure Support (default variant)", _get_structure_support(handle)),
             ("Parameters", _get_parameters(handle)),
             ("Accelerator Options", _get_accelerators(handle)),
             ("References", _get_references(handle)),

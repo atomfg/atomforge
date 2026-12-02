@@ -31,6 +31,11 @@ from atomforge_runtime.registry.model.model_registry import ModelRegistry
 from atomforge_runtime.registry.task.task_registry import TaskRegistry
 from atomforge_core.resources.resource_models import ResolvedResources
 from atomforge_runtime.task.resolution import resolve_worker_execution
+from atomforge_runtime.structure_support import (
+    SupportCheckedExecutor,
+    variant_info_for,
+)
+from atomforge_core.structure_support import UnsupportedStructureError
 
 from atomforge_core.protocol.core import (
     read_request,
@@ -251,6 +256,9 @@ class SubprocessWorker:
         model_executor = model_registration.load_executor_class()(
             model_spec, resolved_resources
         )
+        model_executor = SupportCheckedExecutor(
+            model_executor, variant_info_for(model_registration, model_spec)
+        )
 
         return model_executor, resolved_resources
 
@@ -321,7 +329,15 @@ class SubprocessWorker:
                 route_kind=route.route_kind.value,
             )
         task_executor = task_executor_cls()
-        task_result = task_executor.execute(task_spec, context)
+        try:
+            task_result = task_executor.execute(task_spec, context)
+        except UnsupportedStructureError as exc:
+            return IncompatibilityResponse(
+                request_id=request.request_id,
+                task_kind=request.task_kind,
+                reason=str(exc),
+                route_kind=route.route_kind.value,
+            )
 
         return TaskResponse(
             request_id=request.request_id,

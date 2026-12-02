@@ -88,6 +88,54 @@ Facts about a variant that the spec cannot generate, such as its training
 data and level of theory, come from an optional `variant_info` callable in the
 manifest that returns a `VariantInfo` for each variant.
 
+### Structure support
+
+Not every model accepts every structure. Four `VariantInfo` fields declare what
+a variant supports, and unlike the other fields they are enforced:
+
+| Field | Meaning | Default |
+|---|---|---|
+| `elements` | chemical symbols the parameters cover | `None`: not declared, not checked |
+| `periodicity` | some of `"isolated"` (no periodic direction), `"periodic"` (all three), `"mixed"` | `None`: any |
+| `reads_charge` | the variant reads `StructureData.charge` | `False` |
+| `reads_spin` | the variant reads `StructureData.spin_multiplicity` | `False` |
+
+```python
+VariantInfo(
+    elements=frozenset({"H", "C", "N", "O", "F", "S", "Cl"}),
+    periodicity=frozenset({"isolated"}),
+    reads_charge=True,
+)
+```
+
+The worker checks every structure a task computes against these declarations
+before `compute()`. Charge and spin follow one rule:
+
+- A variant that does not read charge (or spin) rejects a value other than
+  `None` or 0 (multiplicity: `None` or 1). A neutral singlet is what such a
+  model assumes, so it passes; anything else would be ignored silently.
+- For a variant that reads them, `None` means a neutral singlet: the executor
+  receives charge 0 and multiplicity 1. The default does not depend on the
+  structure: a radical or a cation of a closed-shell molecule, which has an
+  odd number of electrons and cannot be a singlet, still gets multiplicity 1.
+  Give the multiplicity for any open-shell or charged structure.
+
+atomforge does not check whether a charge and multiplicity are physically
+possible for the structure; the model receives what is given. Only inputs a
+variant cannot take are rejected.
+
+A model without a `variant_info` callable reads neither. A structure outside
+the support is an incompatibility, not a failure: `Backend.execute` raises
+`ValueError` with the reason, and `Backend.try_execute` returns a record with
+`status="incompatibility"`. An executor can raise
+`atomforge_core.structure_support.UnsupportedStructureError` itself for a limit
+it only knows after loading its model (for example the element types in a
+checkpoint); it is reported the same way. A task override that calls the model
+through another method than `compute()` is not checked.
+
+`atomforge model variants <kind>` and `atomforge model info <kind>` show the
+declared support.
+
 ### Local weights
 
 A spec may declare `weights: LocalWeights | None = None`. Set, it replaces the

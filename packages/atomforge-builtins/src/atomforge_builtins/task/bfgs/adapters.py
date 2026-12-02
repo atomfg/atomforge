@@ -30,15 +30,26 @@ class ModelCalculatorAdapter:
         return ASEModelCalculatorAdapter(model_executor)
 
 
+# Total charge and spin multiplicity travel in atoms.info under these keys
+# (the convention of fairchem and atomforge.ase).
+CHARGE_KEY = "charge"
+SPIN_KEY = "spin"
+
+
 def convert_to_atoms(structure: StructureData):
     from ase import Atoms
 
-    return Atoms(
+    atoms = Atoms(
         numbers=structure.numbers,
         positions=structure.positions,
         cell=structure.cell,
         pbc=structure.pbc,
     )
+    if structure.charge is not None:
+        atoms.info[CHARGE_KEY] = structure.charge
+    if structure.spin_multiplicity is not None:
+        atoms.info[SPIN_KEY] = structure.spin_multiplicity
+    return atoms
 
 
 def convert_to_structure(atoms) -> StructureData:
@@ -47,4 +58,6 @@ def convert_to_structure(atoms) -> StructureData:
         positions=atoms.get_positions().tolist(),
         cell=atoms.get_cell().tolist(),
         pbc=atoms.get_pbc().tolist(),
+        charge=atoms.info.get(CHARGE_KEY),
+        spin_multiplicity=atoms.info.get(SPIN_KEY),
     )
