@@ -24,6 +24,10 @@ from atomforge_core.registry.model_manifest import ModelManifest
 from atomforge_core.resources.resource_caps import ResourceCapabilities
 from atomforge_core.resources.resource_models import ExecutionResources
 from atomforge_core.structure import StructureData
+from atomforge_core.structure_support import (
+    UnsupportedStructureError,
+    check_structure_support,
+)
 from atomforge_core.task.executor import TaskExecutor
 from atomforge_runtime.registry.model.model_helpers import (
     ManifestToRegistrationConverter,
@@ -579,17 +583,51 @@ class _RuntimeContract(_ManifestCaseContract):
                 f"{resources.precision}"
             )
 
+    def _variant_info(self) -> VariantInfo:
+        """The declared facts of the spec this test runs; an empty
+        VariantInfo when the manifest has none."""
+        registration, _ = self._convert_manifest()
+        variant_info = registration.load_variant_info()
+        if variant_info is None:
+            return VariantInfo()
+        return variant_info(self._build_model_spec())
+
+    def _unsupported(self, structure: StructureData) -> str | None:
+        """Why the variant's declared support excludes ``structure``, or None
+        when it is supported."""
+        try:
+            check_structure_support(self._variant_info(), structure)
+        except UnsupportedStructureError as exc:
+            return str(exc)
+        return None
+
+    def _require_supported_runtime_structure(
+        self, structure: StructureData, what: str
+    ) -> StructureData:
+        reason = self._unsupported(structure)
+        if reason is not None:
+            pytest.fail(
+                f"{self._who()} does not support the {what}: {reason} Set "
+                "runtime_structure in the ModelManifestCase to a structure "
+                "the variant supports (a periodic one if it declares stress)."
+            )
+        return structure
+
     def _runtime_structure(self) -> StructureData:
         if self.case.runtime_structure is not None:
-            return self.case.runtime_structure
-        return default_runtime_structure()
+            structure = self.case.runtime_structure
+        else:
+            structure = default_runtime_structure()
+        return self._require_supported_runtime_structure(structure, "runtime structure")
 
     def _structure_for(self, prop: Property) -> StructureData:
         structure = self._runtime_structure()
         if prop is Property.STRESS and not any(structure.pbc):
             from atomforge_testing.structures import periodic_bulk
 
-            return periodic_bulk()
+            return self._require_supported_runtime_structure(
+                periodic_bulk(), "periodic bulk structure used for stress"
+            )
         return structure
 
     def _physics_structure(self, name: str) -> StructureData:
@@ -601,7 +639,11 @@ class _RuntimeContract(_ManifestCaseContract):
             structures = self.case.physics_structures
         if name not in structures:
             pytest.skip(f"the case has no {name} physics structure")
-        return structures[name]
+        structure = structures[name]
+        reason = self._unsupported(structure)
+        if reason is not None:
+            pytest.skip(f"{self._who()} does not support the {name}: {reason}")
+        return structure
 
     def _runtime_exec_resources(self) -> ExecutionResources:
         if self.case.runtime_exec_resources is not None:

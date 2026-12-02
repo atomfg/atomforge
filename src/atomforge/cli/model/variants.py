@@ -2,6 +2,7 @@ import rich_click as click
 from rich.console import Console
 from rich.table import Table
 
+from atomforge.cli.model._support import support_text
 from atomforge.cli.model.main import model_cli
 
 
@@ -43,6 +44,12 @@ def _declaration_cells(handle, specs) -> tuple[list[str], list[list[str]]]:
     if any(p != properties[0] for p in properties):
         headers.append("Properties")
         columns.append([_properties(p) for p in properties])
+    variant_info = handle.load_variant_info()
+    if variant_info is not None:
+        support = [support_text(variant_info(spec)) for spec in specs]
+        if any(support):
+            headers.append("Structure support")
+            columns.append(support)
     rows = [list(cells) for cells in zip(*columns)] or [[] for _ in specs]
     return headers, rows
 

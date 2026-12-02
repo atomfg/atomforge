@@ -187,6 +187,17 @@ Declare `variant_info` in the manifest: a function returning a `VariantInfo`
 each variant. The spec contract checks that it covers every variant and that
 no two share a checkpoint, which catches a missed canonical form.
 
+Declare the structure support in the same `VariantInfo` when the model is not
+universal or reads charge and spin: `elements` (symbols), `periodicity`
+(some of `"isolated"`, `"periodic"`, `"mixed"`), `reads_charge`, `reads_spin`.
+The worker enforces them, so do not repeat the checks in the executor, and do
+not default charge or spin there: a variant that reads them receives a
+neutral singlet for `None`. A limit known only after loading (the element
+types in a checkpoint) is raised from the executor as
+`atomforge_core.structure_support.UnsupportedStructureError`. If the default
+runtime structure (H2O) is outside the support, set `runtime_structure` in
+the case.
+
 The contracts run the spec that `model_spec_factory` returns. To run other
 variants, name them in the case (`variants=(...)`), or run once with
 `--atomforge-all-variants` (say in the model notes how much it downloads).

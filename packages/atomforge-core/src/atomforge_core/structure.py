@@ -25,11 +25,11 @@ class StructureData(BaseModel):
 
     spin_multiplicity: int | None = Field(
         None,
-        description="Spin multiplicity of the structure, if applicable. Not all models will meaningfully use this field.",
+        description="Spin multiplicity of the structure. For a model variant that reads it, None means a singlet (1); a variant that does not read it rejects any value other than None or 1.",
     )
     charge: int | None = Field(
         None,
-        description="Total charge of the structure, if applicable. Not all models will meaningfully use this field.",
+        description="Total charge of the structure. For a model variant that reads it, None means neutral (0); a variant that does not read it rejects any value other than None or 0.",
     )
 
     @field_validator("positions")
