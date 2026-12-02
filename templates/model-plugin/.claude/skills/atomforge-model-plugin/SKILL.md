@@ -143,7 +143,11 @@ uv run --isolated --no-project --python 3.12 --with "<package>==<version>" pytho
 
 For a new plugin, start a repository from the template
 (`gh repo create <name> --template atomfg/atomforge-model-plugin-template`, or
-a copy of it). Then follow "Make it yours" in its README:
+a copy of it). In the atomfg workspace (a directory with `atomforge/` and
+`plugins/` side by side), run `just new-plugin <name>` there instead: it
+creates `plugins/atomforge-<name>` with the workspace's path sources, its CI
+and the distribution and package already renamed. Then follow "Make it
+yours" in its README:
 
 - Rename the distribution (`atomforge-<name>`), the package
   (`atomforge_<name>`) and the model kind. The kind is lowercase with hyphens,

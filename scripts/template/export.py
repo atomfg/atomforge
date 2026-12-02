@@ -1,14 +1,23 @@
 """Export the model plugin template as a standalone project.
 
     python scripts/template/export.py <out-dir> --rev <atomforge-commit> \
-        [--repo-url https://github.com/atomfg/atomforge]
+        [--repo-url https://github.com/atomfg/atomforge] \
+        [--sources git|workspace] [--name <name>]
 
 The files are taken from <atomforge-commit> itself (git archive), not from the
 working tree, so the exported template and the atomforge it depends on always come
 from the same commit. The template's [tool.uv.sources], which point at the packages
-in this repository, are replaced by git sources pinned to that commit, and uv.lock
-is regenerated. The result is what is mirrored to
-atomfg/atomforge-model-plugin-template.
+in this repository, are replaced and uv.lock is regenerated:
+
+- `--sources git` (the default): git sources pinned to that commit. The result is
+  what is mirrored to atomfg/atomforge-model-plugin-template.
+- `--sources workspace`: editable path sources into the atomforge checkout of an
+  atomfg workspace, for a plugin at <workspace>/plugins/<out-dir>. The template's
+  tests.yml is replaced by workspace-tests.yml, which calls atomforge's reusable
+  plugin-tests.yml. The lock is resolved against that checkout's working tree.
+
+`--name <name>` renames the distribution to atomforge-<name> and the package to
+atomforge_<name>. The model kind and entry point are left to the plugin author.
 """
 
 import argparse
@@ -22,6 +31,10 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 TEMPLATE_DIR = "templates/model-plugin"
+WORKSPACE_WORKFLOW = "scripts/template/workspace-tests.yml"
+TEMPLATE_DISTRIBUTION = "atomforge-template"
+TEMPLATE_PACKAGE = "atomforge_template"
+NAME_PATTERN = r"[a-z][a-z0-9]*(-[a-z0-9]+)*"
 DEFAULT_REPO_URL = "https://github.com/atomfg/atomforge"
 
 # The template's pyproject.toml ends with a comment starting with this line,
@@ -75,14 +88,62 @@ def git_sources(repo_url: str, rev: str) -> str:
     return "\n".join(lines) + "\n"
 
 
-def rewrite_sources(pyproject: Path, repo_url: str, rev: str) -> None:
+def workspace_sources() -> str:
+    lines = [
+        SOURCES_MARKER,
+        "# The atomforge checkout of the atomfg workspace, two levels up.",
+        "[tool.uv.sources]",
+    ]
+    for name, subdirectory in ATOMFORGE_PACKAGES.items():
+        path = "../../atomforge" + (f"/{subdirectory}" if subdirectory else "")
+        lines.append(f'{name} = {{ path = "{path}", editable = true }}')
+    return "\n".join(lines) + "\n"
+
+
+def rewrite_sources(pyproject: Path, sources: str) -> None:
     text = pyproject.read_text()
     if text.count(SOURCES_MARKER) != 1:
         raise SystemExit(
             f"Expected the line {SOURCES_MARKER!r} exactly once in {pyproject}"
         )
     head = text[: text.index(SOURCES_MARKER)]
-    pyproject.write_text(head + git_sources(repo_url, rev))
+    pyproject.write_text(head + sources)
+
+
+def check_workspace(out_dir: Path) -> None:
+    """A workspace export resolves ../../atomforge; refuse if it is not there."""
+    atomforge = out_dir.resolve().parent.parent / "atomforge"
+    for subdirectory in ATOMFORGE_PACKAGES.values():
+        package = atomforge / subdirectory if subdirectory else atomforge
+        if not (package / "pyproject.toml").is_file():
+            raise SystemExit(
+                f"{out_dir} is not in a workspace: expected the atomforge "
+                f"checkout at {atomforge}, with {package}/pyproject.toml"
+            )
+
+
+def use_workspace_workflow(rev: str, out_dir: Path) -> None:
+    workflow = git("show", f"{rev}:{WORKSPACE_WORKFLOW}")
+    (out_dir / ".github" / "workflows" / "tests.yml").write_bytes(workflow)
+
+
+def rename(out_dir: Path, name: str) -> None:
+    """Rename the distribution and the package, in the tree and in every file."""
+    distribution = f"atomforge-{name}"
+    package = f"atomforge_{name.replace('-', '_')}"
+    (out_dir / "src" / TEMPLATE_PACKAGE).rename(out_dir / "src" / package)
+    for path in out_dir.rglob("*"):
+        if not path.is_file() or path.name == "uv.lock":
+            continue
+        try:
+            text = path.read_text()
+        except UnicodeDecodeError:
+            continue
+        new = text.replace(TEMPLATE_PACKAGE, package).replace(
+            TEMPLATE_DISTRIBUTION, distribution
+        )
+        if new != text:
+            path.write_text(new)
 
 
 def lock(project: Path) -> None:
@@ -100,16 +161,34 @@ def lock(project: Path) -> None:
         raise SystemExit(f"uv lock failed in {project}")
 
 
-def export(out_dir: Path, rev: str, repo_url: str) -> None:
+def export(
+    out_dir: Path,
+    rev: str,
+    repo_url: str,
+    sources: str = "git",
+    name: str | None = None,
+) -> None:
     if out_dir.exists() and any(out_dir.iterdir()):
         raise SystemExit(f"Output directory is not empty: {out_dir}")
     if '"' in repo_url or "\\" in repo_url:
         raise SystemExit(f"Unsupported repository URL: {repo_url}")
+    if name is not None and not re.fullmatch(NAME_PATTERN, name):
+        raise SystemExit(
+            f"Invalid name {name!r}: lowercase letters, digits and single hyphens"
+        )
+    if sources == "workspace":
+        check_workspace(out_dir)
 
     rev = resolve_rev(rev)
     out_dir.mkdir(parents=True, exist_ok=True)
     extract_template(rev, out_dir)
-    rewrite_sources(out_dir / "pyproject.toml", repo_url, rev)
+    if sources == "workspace":
+        rewrite_sources(out_dir / "pyproject.toml", workspace_sources())
+        use_workspace_workflow(rev, out_dir)
+    else:
+        rewrite_sources(out_dir / "pyproject.toml", git_sources(repo_url, rev))
+    if name is not None:
+        rename(out_dir, name)
     lock(out_dir)
 
 
@@ -118,8 +197,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("out_dir", type=Path)
     parser.add_argument("--rev", required=True, help="atomforge commit to pin to")
     parser.add_argument("--repo-url", default=DEFAULT_REPO_URL)
+    parser.add_argument(
+        "--sources",
+        choices=["git", "workspace"],
+        default="git",
+        help="where the export takes atomforge from (see above)",
+    )
+    parser.add_argument("--name", help="rename to atomforge-<name> / atomforge_<name>")
     args = parser.parse_args(argv)
-    export(args.out_dir, args.rev, args.repo_url)
+    export(args.out_dir, args.rev, args.repo_url, args.sources, args.name)
 
 
 if __name__ == "__main__":
