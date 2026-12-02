@@ -115,7 +115,14 @@ before `compute()`. Charge and spin follow one rule:
   `None` or 0 (multiplicity: `None` or 1). A neutral singlet is what such a
   model assumes, so it passes; anything else would be ignored silently.
 - For a variant that reads them, `None` means a neutral singlet: the executor
-  receives charge 0 and multiplicity 1.
+  receives charge 0 and multiplicity 1. The default does not depend on the
+  structure: a radical or a cation of a closed-shell molecule, which has an
+  odd number of electrons and cannot be a singlet, still gets multiplicity 1.
+  Give the multiplicity for any open-shell or charged structure.
+
+atomforge does not check whether a charge and multiplicity are physically
+possible for the structure; the model receives what is given. Only inputs a
+variant cannot take are rejected.
 
 A model without a `variant_info` callable reads neither. A structure outside
 the support is an incompatibility, not a failure: `Backend.execute` raises
