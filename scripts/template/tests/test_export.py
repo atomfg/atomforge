@@ -124,3 +124,98 @@ def test_exported_project_tests_pass(exported, tmp_path):
         cwd=exported,
         env=env,
     )
+
+
+# Workspace exports: the template as a plugin of the atomfg workspace, with path
+# sources into the workspace's atomforge checkout. They are exported into a
+# temporary workspace whose atomforge/ is this repository.
+
+WORKSPACE_SOURCES = {
+    name: "../../atomforge" + (f"/{sub}" if sub else "")
+    for name, sub in ATOMFORGE_PACKAGES.items()
+}
+PLUGIN_TESTS_WORKFLOW = "atomfg/atomforge/.github/workflows/plugin-tests.yml@"
+
+
+def export_workspace(out: Path, rev: str, *extra: str):
+    return subprocess.run(
+        [
+            sys.executable,
+            EXPORT_SCRIPT,
+            out,
+            "--rev",
+            rev,
+            "--sources",
+            "workspace",
+            *extra,
+        ],
+        cwd=REPO_ROOT,
+        env=clean_env(),
+        capture_output=True,
+        text=True,
+    )
+
+
+@pytest.fixture(scope="module")
+def workspace(tmp_path_factory) -> Path:
+    root = tmp_path_factory.mktemp("workspace")
+    (root / "atomforge").symlink_to(REPO_ROOT, target_is_directory=True)
+    (root / "plugins").mkdir()
+    return root
+
+
+@pytest.fixture(scope="module")
+def workspace_export(workspace, head_rev) -> Path:
+    out = workspace / "plugins" / "atomforge-example"
+    result = export_workspace(out, head_rev, "--name", "example")
+    assert result.returncode == 0, result.stdout + result.stderr
+    return out
+
+
+def test_workspace_export_has_path_sources(workspace_export):
+    exported_sources = sources(workspace_export)
+
+    assert set(ATOMFORGE_PACKAGES) <= set(exported_sources)
+    for name, path in WORKSPACE_SOURCES.items():
+        source = exported_sources[name]
+        assert source == {"path": path, "editable": True}, name
+
+
+def test_workspace_export_lockfile_is_up_to_date(workspace_export):
+    run(["uv", "lock", "--locked"], cwd=workspace_export)
+
+
+def test_workspace_export_ci_calls_the_plugin_workflow(workspace_export):
+    workflow = (workspace_export / ".github" / "workflows" / "tests.yml").read_text()
+    assert PLUGIN_TESTS_WORKFLOW in workflow
+    assert "runs-on" not in workflow
+
+
+def test_named_export_has_no_template_names(workspace_export):
+    pyproject = tomllib.loads((workspace_export / "pyproject.toml").read_text())
+    assert pyproject["project"]["name"] == "atomforge-example"
+    assert (workspace_export / "src" / "atomforge_example").is_dir()
+    assert not (workspace_export / "src" / "atomforge_template").exists()
+
+    for path in workspace_export.rglob("*"):
+        if not path.is_file() or ".venv" in path.parts:
+            continue
+        text = path.read_text(errors="ignore")
+        for old in ("atomforge_template", "atomforge-template"):
+            assert old not in text, f"{old} in {path.relative_to(workspace_export)}"
+
+
+def test_named_workspace_export_wiring_tests_pass(workspace_export, tmp_path):
+    uv_cache = run(["uv", "cache", "dir"], cwd=workspace_export).stdout.strip()
+    env = clean_env(HOME=str(tmp_path), UV_CACHE_DIR=uv_cache)
+
+    run(["uv", "sync", "--locked"], cwd=workspace_export, env=env)
+    run(["uv", "run", "--no-sync", "pytest"], cwd=workspace_export, env=env)
+
+
+def test_workspace_export_outside_a_workspace_is_refused(tmp_path, head_rev):
+    out = tmp_path / "elsewhere" / "atomforge-example"
+    result = export_workspace(out, head_rev)
+    assert result.returncode != 0
+    assert "atomforge" in result.stderr
+    assert not out.exists()
