@@ -46,6 +46,15 @@ on:
           wheels bundle CUDA and are several GB; empty uses PyPI.
         type: string
         default: https://download.pytorch.org/whl/cpu
+      index-strategy:
+        description: >-
+          uv's index strategy for the worker environments. The default,
+          first-index, takes each package from the first index that has it, so
+          a package the torch index mirrors only at an old version (nequip's
+          torchmetrics) does not resolve; unsafe-best-match then picks the
+          newest version across both indexes (torch stays the +cpu build).
+        type: string
+        default: first-index
 
 permissions:
   contents: read
@@ -58,6 +67,7 @@ jobs:
       # Affects only the worker environments the tests build; the plugin's own
       # environment is installed from its uv.lock.
       UV_INDEX: ${{ inputs.torch-index }}
+      UV_INDEX_STRATEGY: ${{ inputs.index-strategy }}
     steps:
       - name: Check out the plugin
         uses: actions/checkout@v4
