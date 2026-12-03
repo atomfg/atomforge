@@ -156,6 +156,10 @@ yours" in its README:
 - One model: modules directly in the package. Several models: one subpackage
   per model, each with its own manifest and entry point, and code they share
   at the package root.
+- Export every spec from the package root, as the template's `__init__.py`
+  does, so that users write `from atomforge_<name> import <Spec>`: import it
+  there and list it in `__all__`. With several models, import each spec from
+  its subpackage into the package root.
 - Point the test class in `tests/test_contracts.py` at the new manifest, entry
   point and distribution.
 - Delete `tests/test_contracts/torch-lj-*.npz`. Replace

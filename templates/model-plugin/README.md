@@ -60,7 +60,8 @@ after an intended change, `--force-regen` rewrites the references that differ.
 2. `[tool.uv.sources]` in `pyproject.toml` says where atomforge comes from. Keep
    it, point it at a newer atomforge commit, or at your own atomforge checkout.
 3. Replace the spec fields, the requirements in `environment.py` and the model in
-   `executor.py`. Update the supported properties, resource capabilities and
+   `executor.py`. Export the spec from the package's `__init__.py`, so users can
+   write `from atomforge_<name> import <Spec>`. Update the supported properties, resource capabilities and
    metadata in `definitions.py`.
 4. Rewrite `resources.py` for your framework, and replace the reference values in
    `tests/test_torch_lj.py` with ones for your model.
