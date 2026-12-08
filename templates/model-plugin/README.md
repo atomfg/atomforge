@@ -68,3 +68,21 @@ after an intended change, `--force-regen` rewrites the references that differ.
 5. Delete `tests/test_contracts/torch-lj-*.npz`, run
    `uv run pytest --atomforge-runtime` once to record your model's references,
    and commit them.
+6. Choose a licence for the plugin; any licence is fine. The template comes with
+   MIT; atomforge's own plugins use Apache-2.0. For another licence (Apache-2.0,
+   or the one your model package uses), replace `LICENSE` and `license` in
+   `pyproject.toml`, and keep the template's copyright notice with the code that
+   came from it, which is MIT's one condition (for example at the end of the new
+   `LICENSE`). Then fill in "Licences" below: the plugin's licence, the licence of the
+   model's code and the terms of its weights, which are often different
+   (academic use only, gated behind an account, or a Creative Commons licence).
+
+## Licences
+
+This plugin is licensed under the MIT License (see `LICENSE`). It does not
+include the model's code or weights: the worker environment installs the model's
+packages, and the model downloads its weights, each under its own terms.
+
+- Code: PyTorch, a BSD-style licence
+  ([LICENSE](https://github.com/pytorch/pytorch/blob/main/LICENSE)).
+- Weights: none; the Lennard-Jones parameters are part of the spec.
