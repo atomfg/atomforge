@@ -6,7 +6,8 @@ readme = "README.md"
 authors = [
     { name = "Mads-Peter", email = "machri@phys.au.dk" }
 ]
-license = { file = "LICENSE"}
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
     "atomforge-core==0.1.0a1",
@@ -18,6 +19,10 @@ dependencies = [
     "rich-click>=1.9.7,<2",
     "packaging>=26.0",
 ]
+
+[project.urls]
+Documentation = "https://atomfg.github.io/atomforge/"
+Source = "https://github.com/atomfg/atomforge"
 
 [project.scripts]
 atomforge = "atomforge.cli.main:main"
