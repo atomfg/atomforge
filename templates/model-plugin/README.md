@@ -79,6 +79,16 @@ after an intended change, `--force-regen` rewrites the references that differ.
    `LICENSE`). Then fill in "Licences" below: the plugin's licence, the licence of the
    model's code and the terms of its weights, which are often different
    (academic use only, gated behind an account, or a Creative Commons licence).
+7. Rewrite `model_notes.md` for your model. Link it from the README by its full
+   URL on GitHub (`https://github.com/<owner>/<repo>/blob/main/model_notes.md`):
+   a relative link does not work on the PyPI project page.
+
+## Model notes
+
+[`model_notes.md`](model_notes.md) gives the evidence behind each declaration:
+the package and its pins, the weights, outputs and units, physics, supported
+inputs, resources and global state. The README stays a short landing page (it
+is the project page on PyPI too) and links to the notes.
 
 ## Publish on PyPI
 
