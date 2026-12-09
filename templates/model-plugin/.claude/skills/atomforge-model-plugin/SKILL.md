@@ -89,8 +89,12 @@ and these rules exclude each one.
 ### 1. Research the model before writing code
 
 Find the answers in the documentation and paper first, then in the source.
-Write them into the plugin's README under "Model notes", with links. They
-justify the declarations, and a reviewer checks them there.
+Write them into the plugin's `model_notes.md` (top level of the repository),
+with links. They justify the declarations, and a reviewer checks them there.
+The README stays a short landing page, which is also the project page on
+PyPI: usage, the spec, properties and resources as lists, how to run the
+tests, and the Licences. It links to the notes by their full GitHub URL,
+because a relative link does not work on PyPI.
 
 - **Package:** the distribution name; the newest version; the Python versions
   it has wheels for; its torch requirement; heavy dependencies that may lack
@@ -344,7 +348,7 @@ The work is done when:
 - `uv run pytest --atomforge-environment --atomforge-runtime -rfEs` passes,
   with GPU and MPS too where the machine has them;
 - every skip in that run has a reason that is true (list them with `-rs`);
-- the README's "Model notes" justify each declaration;
+- `model_notes.md` justifies each declaration, and the README links to it;
 - the plugin declares a licence (`license` and `license-files`), and the
   README's "Licences" section names it, the model's code licence and the
   weights' terms.
