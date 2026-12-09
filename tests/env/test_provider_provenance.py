@@ -2,7 +2,7 @@ from atomforge.env.base.handle import EnvironmentHandle
 from atomforge.env.base.info import EnvironmentInfo
 from atomforge.env.base.provider import EnvironmentProvider, file_sha256
 from atomforge.env.base.resolution import EnvironmentResolutionResult
-from atomforge.env.uv.uv import UVEnvironmentProvider
+from atomforge.env.uv.uv import UVEnvironmentProvider, uv_binary
 from atomforge_core.env.env import EnvironmentSpec
 
 
@@ -141,11 +141,11 @@ def test_uv_provider_resolve_environment_uses_dry_run(tmp_path, monkeypatch):
 
     assert result.success is True
     assert result.provider == "uv"
-    assert result.command == ("uv", "sync", "--dry-run", "--no-progress")
+    assert result.command == (uv_binary(), "sync", "--dry-run", "--no-progress")
     assert result.stdout == "resolved"
     assert calls == [
         {
-            "command": ("uv", "sync", "--dry-run", "--no-progress"),
+            "command": (uv_binary(), "sync", "--dry-run", "--no-progress"),
             "check": False,
             "cwd": result.project_path,
             "capture_output": True,
