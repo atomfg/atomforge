@@ -14,7 +14,7 @@ That tutorial computes the energy of FCC silver at a few volumes with
 ASE’s EMT potential and fits an equation of state to get the bulk
 modulus.
 
-The calculator requires the `ase` extra, `uv add "atomforge[ase]"`, plus
+The calculator requires the `ase` extra, `uv add "atomfg[ase]"`, plus
 the plugins for the models you want to use.
 
 ## From EMT to foundation models

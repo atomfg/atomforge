@@ -43,8 +43,8 @@ wheels = [
 ]
 
 [[package]]
-name = "atomforge"
-version = "0.1.0a1"
+name = "atomfg"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "atomforge-builtins" },
@@ -100,7 +100,7 @@ dev = [
 
 [[package]]
 name = "atomforge-builtins"
-version = "0.1.0a1"
+version = "0.2.0"
 source = { editable = "packages/atomforge-builtins" }
 dependencies = [
     { name = "atomforge-core" },
@@ -119,7 +119,7 @@ dev = [
 
 [[package]]
 name = "atomforge-core"
-version = "0.1.0a1"
+version = "0.2.0"
 source = { editable = "packages/atomforge-core" }
 dependencies = [
     { name = "packaging" },
@@ -140,7 +140,7 @@ dev = [
 
 [[package]]
 name = "atomforge-runtime"
-version = "0.1.0a1"
+version = "0.2.0"
 source = { editable = "packages/atomforge-runtime" }
 dependencies = [
     { name = "atomforge-core" },

@@ -49,7 +49,7 @@ INDEX_ENV_PREFIXES = ("UV_INDEX", "UV_DEFAULT_INDEX", "UV_EXTRA_INDEX_URL")
 
 # Package name -> subdirectory in the atomforge repository (None: the root).
 ATOMFORGE_PACKAGES = {
-    "atomforge": None,
+    "atomfg": None,
     "atomforge_core": "packages/atomforge-core",
     "atomforge_runtime": "packages/atomforge-runtime",
     "atomforge_builtins": "packages/atomforge-builtins",

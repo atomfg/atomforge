@@ -20,7 +20,7 @@ from pathlib import Path
 ATOMFORGE = Path(__file__).resolve().parents[1]
 
 SOURCES = {
-    "atomforge": "atomforge",
+    "atomfg": "atomforge",
     "atomforge-core": "atomforge/packages/atomforge-core",
     "atomforge-runtime": "atomforge/packages/atomforge-runtime",
     "atomforge-builtins": "atomforge/packages/atomforge-builtins",

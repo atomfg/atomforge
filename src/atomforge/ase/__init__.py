@@ -1,6 +1,6 @@
 """ASE integration for atomforge.
 
-Requires the optional ``ase`` extra: ``uv add "atomforge[ase]"``.
+Requires the optional ``ase`` extra: ``uv add "atomfg[ase]"``.
 """
 
 try:
@@ -8,7 +8,7 @@ try:
 except ImportError as exc:  # pragma: no cover - exercised only without ase
     raise ImportError(
         "atomforge.ase requires the 'ase' package. "
-        'Install it with the extra: uv add "atomforge[ase]"'
+        'Install it with the extra: uv add "atomfg[ase]"'
     ) from exc
 
 from atomforge.ase._calculator import AtomforgeCalculator
