@@ -85,6 +85,7 @@ test-all:
     just test-builtins
     just test-testing
     just test-host
+    just test-release
     just test-template
 
 test-cov-all:
@@ -135,24 +136,22 @@ build-release:
     just build-testing
     just build-host
 
+# The release tag (TAG, or GITHUB_REF_NAME in CI) must be v<version>, with the
+# five packages in lockstep (scripts/release/release_check.py).
 validate-release-tag TAG="":
     #!/usr/bin/env bash
     set -euo pipefail
-    tag_arg='{{TAG}}'
-    if [[ "$tag_arg" == TAG=* ]]; then
-        tag_arg="${tag_arg#TAG=}"
-    fi
-    tag="${tag_arg:-${GITHUB_REF_NAME:-${TAG:-}}}"
+    tag='{{TAG}}'
+    tag="${tag#TAG=}"
+    tag="${tag:-${GITHUB_REF_NAME:-}}"
     if [[ -z "$tag" ]]; then
         echo "No release tag provided. Set GITHUB_REF_NAME or pass TAG=..." >&2
         exit 1
     fi
-    if [[ ! "$tag" =~ ^v[0-9]{2}\.[0-9]{2}\.[0-9]{2}([.-][A-Za-z0-9][A-Za-z0-9._-]*)?$ ]]; then
-        echo "Invalid release tag: $tag" >&2
-        echo "Expected vDD.MM.YY with optional .specifier or -specifier suffix." >&2
-        exit 1
-    fi
-    echo "Release tag is valid: $tag"
+    uv run python scripts/release/release_check.py "$tag"
+
+test-release:
+    uv run pytest scripts/release/tests
 
 smoke-release:
     uv run python scripts/release/smoke_release.py

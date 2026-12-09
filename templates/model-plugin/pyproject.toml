@@ -10,7 +10,7 @@ license-files = ["LICENSE"]
 # listed here. They belong in the environment factory (environment.py) and are
 # installed only in the isolated worker environment.
 dependencies = [
-    "atomforge-core>=0.1.0a1",
+    "atomforge-core>=0.2,<0.3",
 ]
 
 # One entry point per model. The target must be a ModelManifest.
@@ -19,7 +19,7 @@ torch_lj = "atomforge_template.manifest:torch_lj_manifest"
 
 [dependency-groups]
 dev = [
-    "atomforge-testing[runtime,regression]>=0.1.0a1",
+    "atomforge-testing[runtime,regression]>=0.2,<0.3",
     "pytest>=9.0.3",
 ]
 
@@ -37,7 +37,7 @@ filterwarnings = ["error::DeprecationWarning"]
 # packages; the exported template pins them to an atomforge commit instead.
 # (scripts/template/export.py replaces everything from the line above to the end.)
 [tool.uv.sources]
-atomforge = { path = "../..", editable = true }
+atomfg = { path = "../..", editable = true }
 atomforge_core = { path = "../../packages/atomforge-core", editable = true }
 atomforge_runtime = { path = "../../packages/atomforge-runtime", editable = true }
 atomforge_builtins = { path = "../../packages/atomforge-builtins", editable = true }

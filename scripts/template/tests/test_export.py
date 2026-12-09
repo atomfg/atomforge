@@ -20,7 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[3]
 EXPORT_SCRIPT = REPO_ROOT / "scripts" / "template" / "export.py"
 
 ATOMFORGE_PACKAGES = {
-    "atomforge": None,
+    "atomfg": None,
     "atomforge-core": "packages/atomforge-core",
     "atomforge-runtime": "packages/atomforge-runtime",
     "atomforge-builtins": "packages/atomforge-builtins",

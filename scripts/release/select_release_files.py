@@ -8,14 +8,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-
-PACKAGE_DIRS = [
-    Path("packages/atomforge-core"),
-    Path("packages/atomforge-runtime"),
-    # Path("packages/atomforge-builtins"),
-    # Path("packages/atomforge-testing"),
-    # Path("."),
-]
+from release_check import PACKAGE_DIRS
 
 
 def normalize_name(name: str) -> str:

@@ -1,6 +1,6 @@
 [project]
 name = "atomforge-testing"
-version = "0.1.0a1"
+version = "0.2.0"
 description = "Shared pytest contracts for AtomForge plugin packages"
 readme = "README.md"
 authors = [
@@ -10,8 +10,8 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
-    "atomforge-core",
-    "atomforge-runtime",
+    "atomforge-core==0.2.0",
+    "atomforge-runtime==0.2.0",
     "pytest>=9.0.3",
 ]
 
@@ -21,7 +21,7 @@ Source = "https://github.com/atomfg/atomforge"
 
 [project.optional-dependencies]
 runtime = [
-    "atomforge",
+    "atomfg==0.2.0",
 ]
 # Reference values (ModelReferenceContract).
 regression = [
@@ -38,7 +38,7 @@ build-backend = "uv_build"
 
 [dependency-groups]
 dev = [
-    "atomforge",
+    "atomfg",
     "pytest>=9.0.3",
     "pytest-cov>=7.1.0",
     "numpy",
@@ -49,6 +49,6 @@ dev = [
 testpaths = ["tests"]
 
 [tool.uv.sources]
-atomforge = { path="../..", editable=true }
+atomfg = { path="../..", editable=true }
 atomforge_core = { path="../atomforge-core", editable=true }
 atomforge_runtime = { path="../atomforge-runtime", editable=true }

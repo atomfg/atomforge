@@ -1,6 +1,6 @@
 [project]
 name = "atomforge-builtins"
-version = "0.1.0a1"
+version = "0.2.0"
 description = "Built-in tasks and models for atomforge."
 readme = "README.md"
 authors = [
@@ -10,7 +10,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
-    "atomforge-core",
+    "atomforge-core==0.2.0",
 ]
 
 [project.urls]
