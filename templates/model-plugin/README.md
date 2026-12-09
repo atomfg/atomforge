@@ -57,8 +57,11 @@ after an intended change, `--force-regen` rewrites the references that differ.
 1. Rename the distribution (`pyproject.toml`), the package `atomforge_template` and
    the model kind `torch-lj`. Update the entry point and the strings in
    `manifest.py` to match.
-2. `[tool.uv.sources]` in `pyproject.toml` says where atomforge comes from. Keep
-   it, point it at a newer atomforge commit, or at your own atomforge checkout.
+2. atomforge comes from PyPI, within the ranges in `pyproject.toml`. To develop
+   against an atomforge checkout, add `[tool.uv.sources]` with path sources to its
+   packages; CI ignores them (`uv sync --no-sources`) and tests against PyPI.
+   Keep `requires-python` at atomforge's (or lower, if your worker environment's
+   Python is older): the plugin is installed beside atomforge and in the worker.
 3. Replace the spec fields, the requirements in `environment.py` and the model in
    `executor.py`. Export the spec from the package's `__init__.py`, so users can
    write `from atomforge_<name> import <Spec>`. Update the supported properties, resource capabilities and
@@ -76,6 +79,15 @@ after an intended change, `--force-regen` rewrites the references that differ.
    `LICENSE`). Then fill in "Licences" below: the plugin's licence, the licence of the
    model's code and the terms of its weights, which are often different
    (academic use only, gated behind an account, or a Creative Commons licence).
+
+## Publish on PyPI
+
+`.github/workflows/publish.yml` publishes the plugin when you push a tag `v` +
+the version in `pyproject.toml` (`v0.1.0`), with PyPI's
+[trusted publishing](https://docs.pypi.org/trusted-publishers/). Before the first
+release, add a pending publisher on PyPI (your repository, workflow `publish.yml`,
+environment `pypi`) and create the `pypi` environment in the repository's
+settings.
 
 ## Licences
 

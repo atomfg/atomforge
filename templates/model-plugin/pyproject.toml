@@ -3,7 +3,10 @@ name = "atomforge-template"
 version = "0.1.0"
 description = "Template for an atomforge model plugin: a Lennard-Jones potential in PyTorch."
 readme = "README.md"
-requires-python = ">=3.12"
+# The plugin is installed both beside atomforge on the host and in the model's worker
+# environment: allow every Python atomforge supports, and lower this if the worker's
+# Python (environment.py) is older.
+requires-python = ">=3.11"
 license = "MIT"
 license-files = ["LICENSE"]
 # Host-side dependencies only. The model's own dependencies (here torch) are NOT
@@ -34,7 +37,7 @@ testpaths = ["tests"]
 filterwarnings = ["error::DeprecationWarning"]
 
 # Where atomforge comes from. Inside the atomforge repository these are the local
-# packages; the exported template pins them to an atomforge commit instead.
+# packages; the exported template takes atomforge from PyPI instead.
 # (scripts/template/export.py replaces everything from the line above to the end.)
 [tool.uv.sources]
 atomfg = { path = "../..", editable = true }

@@ -3,7 +3,8 @@ icon: lucide/cog
 ---
 # Installation
 
-atomforge needs Python 3.11 or newer; most model plugins need 3.12. It
+atomforge and its model plugins need Python 3.11 or newer; each model runs
+in its own environment, with the Python that model needs. It
 installs [uv](https://docs.astral.sh/uv/) as one of its dependencies and uses
 it to build the environments that models run in, so there is nothing else to
 install.

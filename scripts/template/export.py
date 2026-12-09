@@ -2,15 +2,19 @@
 
     python scripts/template/export.py <out-dir> --rev <atomforge-commit> \
         [--repo-url https://github.com/atomfg/atomforge] \
-        [--sources git|workspace] [--name <name>] [--license mit|apache-2.0]
+        [--sources pypi|git|workspace] [--name <name>] [--license mit|apache-2.0]
 
 The files are taken from <atomforge-commit> itself (git archive), not from the
 working tree, so the exported template and the atomforge it depends on always come
 from the same commit. The template's [tool.uv.sources], which point at the packages
 in this repository, are replaced and uv.lock is regenerated:
 
-- `--sources git` (the default): git sources pinned to that commit. The result is
-  what is mirrored to atomfg/atomforge-model-plugin-template.
+- `--sources pypi` (the default): no sources; atomforge comes from PyPI within the
+  template's requirement ranges. The result is what is mirrored to
+  atomfg/atomforge-model-plugin-template at each atomforge release, so the
+  template's code must work with the released atomforge.
+- `--sources git`: git sources pinned to that commit, to try the template against
+  unreleased atomforge.
 - `--sources workspace`: editable path sources into the atomforge checkout of an
   atomfg workspace, for a plugin at <workspace>/plugins/<out-dir>. The template's
   tests.yml is replaced by workspace-tests.yml, which calls atomforge's reusable
@@ -89,6 +93,15 @@ def git_sources(repo_url: str, rev: str) -> str:
         if subdirectory is not None:
             fields.append(f'subdirectory = "{subdirectory}"')
         lines.append(f"{name} = {{ {', '.join(fields)} }}")
+    return "\n".join(lines) + "\n"
+
+
+def pypi_sources() -> str:
+    lines = [
+        SOURCES_MARKER,
+        "# atomforge comes from PyPI. To develop against an atomforge checkout, add",
+        "# [tool.uv.sources] with editable path sources to its packages.",
+    ]
     return "\n".join(lines) + "\n"
 
 
@@ -189,7 +202,7 @@ def export(
     out_dir: Path,
     rev: str,
     repo_url: str,
-    sources: str = "git",
+    sources: str = "pypi",
     name: str | None = None,
     license: str = "mit",
 ) -> None:
@@ -210,8 +223,10 @@ def export(
     if sources == "workspace":
         rewrite_sources(out_dir / "pyproject.toml", workspace_sources())
         use_workspace_workflow(rev, out_dir)
-    else:
+    elif sources == "git":
         rewrite_sources(out_dir / "pyproject.toml", git_sources(repo_url, rev))
+    else:
+        rewrite_sources(out_dir / "pyproject.toml", pypi_sources())
     if name is not None:
         rename(out_dir, name)
     if license == "apache-2.0":
@@ -222,12 +237,14 @@ def export(
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("out_dir", type=Path)
-    parser.add_argument("--rev", required=True, help="atomforge commit to pin to")
+    parser.add_argument(
+        "--rev", required=True, help="atomforge commit to take the template from"
+    )
     parser.add_argument("--repo-url", default=DEFAULT_REPO_URL)
     parser.add_argument(
         "--sources",
-        choices=["git", "workspace"],
-        default="git",
+        choices=["pypi", "git", "workspace"],
+        default="pypi",
         help="where the export takes atomforge from (see above)",
     )
     parser.add_argument("--name", help="rename to atomforge-<name> / atomforge_<name>")
