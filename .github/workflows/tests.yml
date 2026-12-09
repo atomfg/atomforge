@@ -9,6 +9,7 @@ on:
       - "tests/**"
       - "templates/**"
       - "scripts/template/**"
+      - "scripts/release/**"
       - "pyproject.toml"
       - "uv.lock"
       - "justfile"
@@ -20,6 +21,7 @@ on:
       - "tests/**"
       - "templates/**"
       - "scripts/template/**"
+      - "scripts/release/**"
       - "pyproject.toml"
       - "uv.lock"
       - "justfile"
@@ -47,6 +49,7 @@ jobs:
           - test-cov-builtins
           - test-cov-testing
           - test-cov-host
+          - test-release
     name: ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@v4
