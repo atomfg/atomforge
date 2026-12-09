@@ -5,6 +5,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from uv import find_uv_bin
+
 from atomforge_core.env.env import EnvironmentSpec
 
 from atomforge.env.base.handle import EnvironmentHandle
@@ -20,6 +22,12 @@ from atomforge.env.base.dependency import ResolvedDependency
 import hashlib
 
 logger = logging.getLogger(__name__)
+
+
+def uv_binary() -> str:
+    """The uv binary installed with atomforge (a dependency), so that building
+    environments does not depend on `uv` being on PATH."""
+    return find_uv_bin()
 
 
 class UVEnvironmentProvider(EnvironmentProvider):
@@ -75,7 +83,7 @@ class UVEnvironmentProvider(EnvironmentProvider):
 
         # Sync the environment:
         command = [
-            "uv",
+            uv_binary(),
             "-q",
             "sync",
         ]
@@ -105,7 +113,7 @@ class UVEnvironmentProvider(EnvironmentProvider):
         )
 
     def resolve_environment(self, spec: EnvironmentSpec) -> EnvironmentResolutionResult:
-        command = ("uv", "sync", "--dry-run", "--no-progress")
+        command = (uv_binary(), "sync", "--dry-run", "--no-progress")
         self.prepare_install_path()
         project_path = Path(
             tempfile.mkdtemp(prefix="atomforge-env-resolve-", dir=self.install_path)
@@ -138,7 +146,7 @@ class UVEnvironmentProvider(EnvironmentProvider):
 
     def _check_environment(self, handle: EnvironmentHandle) -> bool:
         command = [
-            "uv",
+            uv_binary(),
             "-q",
             "sync",
             "--check",

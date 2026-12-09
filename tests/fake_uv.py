@@ -22,7 +22,7 @@ class FakeUv:
 
     def __call__(self, command, *args, cwd=None, check=False, **kwargs):
         command = list(command)
-        if command[0] != "uv":
+        if Path(command[0]).name != "uv":
             return self._run(command, *args, cwd=cwd, check=check, **kwargs)
         cwd = Path(cwd)
         self.calls.append((command, cwd))
