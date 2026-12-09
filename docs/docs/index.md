@@ -10,7 +10,7 @@ icon: lucide/rocket
 
     ---
 
-    Install `atomforge` with `pip` and get up
+    Install `atomforge` with uv or pip and get up
     and running in minutes
 
     [:octicons-arrow-right-24: Installation](installation)
