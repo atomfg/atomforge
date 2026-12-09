@@ -99,6 +99,10 @@ justify the declarations, and a reviewer checks them there.
   available checkpoints or variants and their names; where the weights are
   downloaded from and to; whether a download needs an account or a token;
   whether the download is pinned to a revision (see step 2, "Weights").
+- **Licences:** the licence of the model's code, and the terms of each set of
+  weights, which often differ from the code's (academic use only, gated, or a
+  Creative Commons licence). They go in the README's "Licences" section, with
+  links. A licence you cannot find is an open question.
 - **Calling:** the documented inference API. An ASE calculator is acceptable
   and often simplest. A lower-level API gives more control over dtype and
   device.
@@ -164,6 +168,13 @@ yours" in its README:
   point and distribution.
 - Delete `tests/test_contracts/torch-lj-*.npz`. Replace
   `tests/test_torch_lj.py` with the model's own tests (step 4).
+- Licence: the one the maintainer names; any licence is acceptable. A plugin
+  created with `just new-plugin` is already Apache-2.0, like atomforge's own
+  plugins: keep it. Otherwise, if none is named, keep the template's MIT and
+  say in the report that Apache-2.0, or another licence, is a choice for the
+  maintainer. Another licence replaces `LICENSE` and the `license` field in
+  `pyproject.toml`, and keeps the template's MIT notice with the code taken
+  from it.
 
 To add a model to an existing plugin, add its subpackage (moving a flat model
 into its own subpackage first), its entry point and a second test class.
@@ -333,7 +344,10 @@ The work is done when:
 - `uv run pytest --atomforge-environment --atomforge-runtime -rfEs` passes,
   with GPU and MPS too where the machine has them;
 - every skip in that run has a reason that is true (list them with `-rs`);
-- the README's "Model notes" justify each declaration.
+- the README's "Model notes" justify each declaration;
+- the plugin declares a licence (`license` and `license-files`), and the
+  README's "Licences" section names it, the model's code licence and the
+  weights' terms.
 
 Report:
 

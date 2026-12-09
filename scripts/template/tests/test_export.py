@@ -105,6 +105,16 @@ def test_exported_lockfile_is_up_to_date(exported):
 
 
 @pytest.mark.exported_tests
+def test_exported_template_is_mit(exported):
+    pyproject = tomllib.loads((exported / "pyproject.toml").read_text())
+    assert pyproject["project"]["license"] == "MIT"
+    assert pyproject["project"]["license-files"] == ["LICENSE"]
+    license_text = (exported / "LICENSE").read_text()
+    assert license_text.startswith("MIT License")
+    assert "the atomforge developers" in license_text
+    assert "licensed under the MIT License" in (exported / "README.md").read_text()
+
+
 def test_exported_project_tests_pass(exported, tmp_path):
     # A fresh ~/.atomforge, so worker environments are built from the export's
     # git sources rather than reused. Keep uv's cache to avoid re-downloading.
@@ -167,7 +177,9 @@ def workspace(tmp_path_factory) -> Path:
 @pytest.fixture(scope="module")
 def workspace_export(workspace, head_rev) -> Path:
     out = workspace / "plugins" / "atomforge-example"
-    result = export_workspace(out, head_rev, "--name", "example")
+    result = export_workspace(
+        out, head_rev, "--name", "example", "--license", "apache-2.0"
+    )
     assert result.returncode == 0, result.stdout + result.stderr
     return out
 
@@ -203,6 +215,18 @@ def test_named_export_has_no_template_names(workspace_export):
         text = path.read_text(errors="ignore")
         for old in ("atomforge_template", "atomforge-template"):
             assert old not in text, f"{old} in {path.relative_to(workspace_export)}"
+
+
+def test_apache_export_has_atomforge_licence(workspace_export):
+    pyproject = tomllib.loads((workspace_export / "pyproject.toml").read_text())
+    assert pyproject["project"]["license"] == "Apache-2.0"
+    assert pyproject["project"]["license-files"] == ["LICENSE"]
+    assert (workspace_export / "LICENSE").read_text() == (
+        REPO_ROOT / "LICENSE"
+    ).read_text()
+    readme = (workspace_export / "README.md").read_text()
+    assert "licensed under the Apache License 2.0" in readme
+    assert "MIT License" not in readme
 
 
 def test_named_workspace_export_wiring_tests_pass(workspace_export, tmp_path):

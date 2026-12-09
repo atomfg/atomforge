@@ -2,7 +2,7 @@
 
     python scripts/template/export.py <out-dir> --rev <atomforge-commit> \
         [--repo-url https://github.com/atomfg/atomforge] \
-        [--sources git|workspace] [--name <name>]
+        [--sources git|workspace] [--name <name>] [--license mit|apache-2.0]
 
 The files are taken from <atomforge-commit> itself (git archive), not from the
 working tree, so the exported template and the atomforge it depends on always come
@@ -18,6 +18,10 @@ in this repository, are replaced and uv.lock is regenerated:
 
 `--name <name>` renames the distribution to atomforge-<name> and the package to
 atomforge_<name>. The model kind and entry point are left to the plugin author.
+
+`--license apache-2.0` replaces the template's MIT licence with atomforge's own
+Apache-2.0 (LICENSE, `license` in pyproject.toml and the README's "Licences"), as
+for atomforge's own plugins. The default, `mit`, keeps the template's.
 """
 
 import argparse
@@ -146,6 +150,26 @@ def rename(out_dir: Path, name: str) -> None:
             path.write_text(new)
 
 
+LICENSE_REWRITES = {
+    "pyproject.toml": ('license = "MIT"', 'license = "Apache-2.0"'),
+    "README.md": (
+        "licensed under the MIT License",
+        "licensed under the Apache License 2.0",
+    ),
+}
+
+
+def use_apache_license(rev: str, out_dir: Path) -> None:
+    """Replace the template's MIT licence with atomforge's Apache-2.0."""
+    (out_dir / "LICENSE").write_bytes(git("show", f"{rev}:LICENSE"))
+    for file_name, (old, new) in LICENSE_REWRITES.items():
+        path = out_dir / file_name
+        text = path.read_text()
+        if text.count(old) != 1:
+            raise SystemExit(f"Expected {old!r} once in the template's {file_name}")
+        path.write_text(text.replace(old, new))
+
+
 def lock(project: Path) -> None:
     # The archived lockfile resolves the monorepo's path sources; never ship it.
     (project / "uv.lock").unlink(missing_ok=True)
@@ -167,6 +191,7 @@ def export(
     repo_url: str,
     sources: str = "git",
     name: str | None = None,
+    license: str = "mit",
 ) -> None:
     if out_dir.exists() and any(out_dir.iterdir()):
         raise SystemExit(f"Output directory is not empty: {out_dir}")
@@ -189,6 +214,8 @@ def export(
         rewrite_sources(out_dir / "pyproject.toml", git_sources(repo_url, rev))
     if name is not None:
         rename(out_dir, name)
+    if license == "apache-2.0":
+        use_apache_license(rev, out_dir)
     lock(out_dir)
 
 
@@ -204,8 +231,14 @@ def main(argv: list[str] | None = None) -> None:
         help="where the export takes atomforge from (see above)",
     )
     parser.add_argument("--name", help="rename to atomforge-<name> / atomforge_<name>")
+    parser.add_argument(
+        "--license",
+        choices=["mit", "apache-2.0"],
+        default="mit",
+        help="the exported plugin's licence (see above)",
+    )
     args = parser.parse_args(argv)
-    export(args.out_dir, args.rev, args.repo_url, args.sources, args.name)
+    export(args.out_dir, args.rev, args.repo_url, args.sources, args.name, args.license)
 
 
 if __name__ == "__main__":
