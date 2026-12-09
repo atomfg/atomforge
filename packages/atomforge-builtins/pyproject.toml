@@ -6,10 +6,16 @@ readme = "README.md"
 authors = [
     { name = "Mads-Peter", email = "machri@phys.au.dk" }
 ]
+license = "Apache-2.0"
+license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
     "atomforge-core",
 ]
+
+[project.urls]
+Documentation = "https://atomfg.github.io/atomforge/"
+Source = "https://github.com/atomfg/atomforge"
 
 [project.entry-points.'atomforge.task']
 single_point = "atomforge_builtins.task.single_point.manifest:single_point_manifest"
