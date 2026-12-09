@@ -59,9 +59,15 @@ jobs:
       - name: Publish
         if: steps.select.outputs.has_files == 'true'
         shell: bash
+        # One file at a time, in the order select-release-files prints them (core,
+        # runtime, builtins, testing, the host): uv publish does not keep the
+        # order of its arguments, and a package must not be published before the
+        # packages it pins. The first failure stops the step.
         run: |
           mapfile -t files < publish-files.txt
-          uv publish --trusted-publishing always "${files[@]}"
+          for file in "${files[@]}"; do
+            uv publish --trusted-publishing always "$file"
+          done
 
       - name: No new package versions to publish
         if: steps.select.outputs.has_files != 'true'
