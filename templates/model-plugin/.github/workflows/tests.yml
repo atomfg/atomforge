@@ -24,6 +24,10 @@ jobs:
       # CPU-only index: the default Linux wheels bundle CUDA and are several GB.
       # Set only for the steps that build worker environments, not the install.
       TORCH_INDEX: https://download.pytorch.org/whl/cpu
+      # Test against atomforge from PyPI even if you add [tool.uv.sources] for
+      # development: also the worker environments, which install this plugin
+      # from the checkout and would otherwise apply its sources.
+      UV_NO_SOURCES: "1"
     steps:
       - uses: actions/checkout@v4
 

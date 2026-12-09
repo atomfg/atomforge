@@ -69,6 +69,12 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    env:
+      # For every uv run, the worker environments' included: they install the
+      # plugin from its checkout, and uv would apply the plugin's path sources
+      # (../../atomforge/...), which do not exist here. The worker then takes
+      # atomforge-core and -runtime from PyPI, at the host's versions.
+      UV_NO_SOURCES: "1"
     steps:
       - name: Check out the plugin
         uses: actions/checkout@v4
