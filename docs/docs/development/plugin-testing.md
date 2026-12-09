@@ -25,6 +25,12 @@ atomforge_testing = { path = "../../atomforge/packages/atomforge-testing", edita
 
 Adjust the relative paths if your plugin sits somewhere else relative to `atomforge`.
 
+The sources are for development only and never reach the published plugin. In
+CI, install without them (`uv sync --no-sources`), so the plugin is tested
+against atomforge from PyPI, the way users install it. The template's
+`.github/workflows/tests.yml` does this, on Python 3.11, the oldest that
+atomforge supports.
+
 ## 2. Add One Test Class Per Model
 
 Copy `tests/test_contracts.py` from the

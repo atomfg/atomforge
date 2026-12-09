@@ -1,13 +1,14 @@
 name: Plugin tests
 
-# Reusable workflow that tests a model plugin of the atomfg workspace. Workspace
-# plugins take atomforge through relative path sources (../../atomforge/...), so
-# this checks both out in the workspace layout:
+# Reusable workflow that tests a model plugin of the atomfg workspace against the
+# released atomforge. The plugin's [tool.uv.sources] (relative paths into the
+# workspace's atomforge checkout) are for development and are ignored here: the
+# plugin is installed with `uv sync --no-sources`, so atomforge comes from PyPI
+# within the plugin's requirement ranges, as for a user. `just test-plugins` in the
+# workspace is the check of unreleased atomforge against the plugins.
 #
-#   $GITHUB_WORKSPACE/atomforge                 atomfg/atomforge at `atomforge-ref`
-#   $GITHUB_WORKSPACE/plugins/<plugin repo>     the calling repository
-#
-# and runs the plugin's tests from its directory. Call it from the plugin:
+# The install resolves afresh on each run: the plugin's uv.lock was resolved with
+# the path sources and cannot be used with --no-sources. Call it from the plugin:
 #
 #   jobs:
 #     test:
@@ -15,17 +16,23 @@ name: Plugin tests
 #       with:
 #         cache-paths: |
 #           ~/.cache/<where the model downloads its weights>
-#
-# Plugins made from the template outside the workspace pin atomforge through git
-# sources instead and use the template's own tests.yml.
 
 on:
   workflow_call:
     inputs:
       atomforge-ref:
-        description: "atomforge branch, tag or commit to test against"
+        description: >-
+          Ignored: plugins are tested against atomforge from PyPI. Kept until
+          no plugin passes it.
         type: string
         default: main
+      python-version:
+        description: >-
+          Python of the plugin's own (host) environment. The default is the
+          oldest that atomforge supports; the worker environments take the
+          Python their environment factory asks for.
+        type: string
+        default: "3.11"
       runtime:
         description: "Also run the environment resolution and runtime tests"
         type: boolean
@@ -62,29 +69,16 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    env:
-      PLUGIN_DIR: plugins/${{ github.event.repository.name }}
-      # Affects only the worker environments the tests build; the plugin's own
-      # environment is installed from its uv.lock.
-      UV_INDEX: ${{ inputs.torch-index }}
-      UV_INDEX_STRATEGY: ${{ inputs.index-strategy }}
     steps:
       - name: Check out the plugin
         uses: actions/checkout@v4
-        with:
-          path: ${{ env.PLUGIN_DIR }}
-
-      - name: Check out atomforge (${{ inputs.atomforge-ref }})
-        uses: actions/checkout@v4
-        with:
-          repository: atomfg/atomforge
-          ref: ${{ inputs.atomforge-ref }}
-          path: atomforge
 
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
-          cache-dependency-glob: "**/uv.lock"
+          cache-dependency-glob: |
+            pyproject.toml
+            uv.lock
 
       - name: Restore the model cache
         if: inputs.runtime && inputs.cache-paths != ''
@@ -93,22 +87,24 @@ jobs:
           path: ${{ inputs.cache-paths }}
           key: plugin-models-${{ github.event.repository.name }}-${{ inputs.cache-key }}
 
-      # --locked fails when the plugin's uv.lock is out of date, including when
-      # atomforge changed its own dependencies: relock the plugin then.
+      # The torch index settings are not set here: they are for the worker
+      # environments, and the host environment resolves from PyPI alone.
       - name: Install
-        working-directory: ${{ env.PLUGIN_DIR }}
-        run: uv sync --locked
+        run: uv sync --no-sources --python "${{ inputs.python-version }}"
 
       - name: Wiring
-        working-directory: ${{ env.PLUGIN_DIR }}
         run: uv run --no-sync pytest -rfE
 
       - name: Environment resolution
         if: inputs.runtime
-        working-directory: ${{ env.PLUGIN_DIR }}
+        env:
+          UV_INDEX: ${{ inputs.torch-index }}
+          UV_INDEX_STRATEGY: ${{ inputs.index-strategy }}
         run: uv run --no-sync pytest -rfE --atomforge-environment -m atomforge_environment
 
       - name: Runtime
         if: inputs.runtime
-        working-directory: ${{ env.PLUGIN_DIR }}
+        env:
+          UV_INDEX: ${{ inputs.torch-index }}
+          UV_INDEX_STRATEGY: ${{ inputs.index-strategy }}
         run: uv run --no-sync pytest -rfE --atomforge-runtime -m atomforge_runtime
