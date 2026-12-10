@@ -104,6 +104,10 @@ the whole session (see the template's `tests/test_torch_lj.py`). Mark methods
 rather than classes that other test classes inherit from: pytest collects class
 marks through inheritance.
 
+## Type Checking
+
+The atomforge packages are typed and ship a `py.typed` marker, so a type checker such as [ty](https://docs.astral.sh/ty/) or mypy checks your spec, executor and manifest against their annotations. The contracts above test behaviour; a type checker catches a mismatched signature, such as a `compute` that does not return a `ModelResult`, before any test runs.
+
 ## What the Contracts Check
 
 - `ModelManifestContract`: manifest type, entry point text, and strict loading.
