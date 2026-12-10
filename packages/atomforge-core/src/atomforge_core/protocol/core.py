@@ -1,25 +1,25 @@
 from pydantic import BaseModel
-from typing import TextIO
+from typing import IO
 
 from .request import RequestMessage, _REQUEST_ADAPTER
 from .response import ResponseMessage, _RESPONSE_ADAPTER
 
 
-def _write_message(stream: TextIO, message: BaseModel) -> None:
+def _write_message(stream: IO[str], message: BaseModel) -> None:
     stream.write(message.model_dump_json())
     stream.write("\n")
     stream.flush()
 
 
-def write_request(stream: TextIO, request: RequestMessage) -> None:
+def write_request(stream: IO[str], request: RequestMessage) -> None:
     _write_message(stream, request)
 
 
-def write_response(stream: TextIO, response: ResponseMessage) -> None:
+def write_response(stream: IO[str], response: ResponseMessage) -> None:
     _write_message(stream, response)
 
 
-def read_request(stream: TextIO) -> RequestMessage | None:
+def read_request(stream: IO[str]) -> RequestMessage | None:
     line = stream.readline()
     if line == "":
         return None
@@ -32,7 +32,7 @@ def parse_response(line: str) -> ResponseMessage:
     return _RESPONSE_ADAPTER.validate_json(line)
 
 
-def read_response(stream: TextIO) -> ResponseMessage | None:
+def read_response(stream: IO[str]) -> ResponseMessage | None:
     line = stream.readline()
     if line == "":
         return None
