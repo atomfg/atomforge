@@ -11,7 +11,7 @@ class RegistryManifestBase(BaseModel):
 
     @field_validator("distribution", mode="before")
     @classmethod
-    def ensure_distribution_list(cls, value):
+    def ensure_distribution_list(cls, value: object) -> list[str]:
         if isinstance(value, str):
             return [value]
         if (
@@ -25,7 +25,7 @@ class RegistryManifestBase(BaseModel):
         )
 
 
-def ensure_dotted_path(value):
+def ensure_dotted_path(value: object) -> str:
     if isinstance(value, str) and ":" in value:
         return value
     raise TypeError(

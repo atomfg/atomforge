@@ -16,16 +16,22 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from typing import TypeVar
 
+from typing_extensions import TypeIs
+
 from atomforge_core.model.spec import ModelSpec
 from atomforge_core.property import Property
-from atomforge_core.resources.resource_caps import ResourceCapabilities
+from atomforge_core.resources.resource_caps import (
+    Accelerator,
+    Precision,
+    ResourceCapabilities,
+)
 
 T = TypeVar("T")
 
 SupportedProperties = frozenset[Property]
 
 
-def is_per_variant(declaration: object) -> bool:
+def is_per_variant(declaration: object) -> TypeIs[Callable[..., object]]:
     """Whether a loaded declaration is a function of the spec rather than a
     value."""
     return callable(declaration) and not isinstance(declaration, type)
@@ -90,29 +96,34 @@ def union_resource_capabilities(
                 f"use: {first!r} and {declaration!r}"
             )
 
-    accelerators: list = []
-    if uses_accelerator:
-        for declaration in declarations:
-            accelerators += [
-                a for a in declaration.accelerator if a not in accelerators
-            ]
+    accelerators: list[Accelerator] = []
+    for declaration in declarations:
+        for accelerator in declaration.accelerator or ():
+            if accelerator not in accelerators:
+                accelerators.append(accelerator)
 
+    precision: dict[Accelerator, list[Precision]] | list[Precision] | None
     if not uses_precision:
         precision = None
     elif not uses_accelerator:
-        precision = []
+        # Without the accelerator knob, precision is a plain list (checked by
+        # ResourceCapabilities).
+        listed: list[Precision] = []
         for declaration in declarations:
-            precision += [p for p in declaration.precision if p not in precision]
-        precision = sorted(precision)
+            if isinstance(declaration.precision, list):
+                listed += [p for p in declaration.precision if p not in listed]
+        precision = sorted(listed)
     else:
-        precision = {}
+        per_accelerator: dict[Accelerator, list[Precision]] = {}
         for declaration in declarations:
-            for accelerator in declaration.accelerator:
-                found = precision.setdefault(accelerator, [])
+            for accelerator in declaration.accelerator or ():
+                found = per_accelerator.setdefault(accelerator, [])
                 found += [
-                    p for p in declaration.precisions_on(accelerator) if p not in found
+                    p
+                    for p in declaration.precisions_on(accelerator) or ()
+                    if p not in found
                 ]
-        precision = {a: sorted(p) for a, p in precision.items()}
+        precision = {a: sorted(p) for a, p in per_accelerator.items()}
 
     return ResourceCapabilities(
         accelerator=accelerators if uses_accelerator else None, precision=precision

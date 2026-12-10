@@ -39,7 +39,7 @@ class FieldRole:
 
     __slots__ = ("name",)
 
-    def __init__(self, name: str):
+    def __init__(self, name: str) -> None:
         self.name = name
 
     def __repr__(self) -> str:
@@ -92,6 +92,8 @@ class ModelSpec(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     environment_profile: str = "tested"
+    # Every spec narrows this to its own ``Literal`` with a default.
+    kind: str
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
@@ -162,7 +164,12 @@ class ModelSpec(BaseModel):
         the variant fields' values, kept where it validates, without
         duplicates of the validated variant payload."""
         names = cls.variant_fields()
-        values = [enumerate_values(cls.model_fields[name].annotation) for name in names]
+        values: list[tuple[Any, ...]] = []
+        for name in names:
+            field_values = enumerate_values(cls.model_fields[name].annotation)
+            if field_values is None:  # rejected when the class is defined
+                raise TypeError(f"{cls.__name__}.{name} is not enumerable")
+            values.append(field_values)
         found: dict[str, ModelSpecT] = {}
         for combination in product(*values):
             # Warnings are for users who pass a value; here every combination

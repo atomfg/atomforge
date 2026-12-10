@@ -128,8 +128,7 @@ class SymbolPath:
             return cls(value)
         except (TypeError, ValueError) as exc:
             raise PydanticCustomError(
-                "symbol_path_format",
-                str(exc),
+                "symbol_path_format", "{error}", {"error": str(exc)}
             ) from exc
 
     @classmethod
