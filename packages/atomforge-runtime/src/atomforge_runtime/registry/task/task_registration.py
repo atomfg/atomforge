@@ -10,7 +10,7 @@ from atomforge_core.registry.symbol_path import SymbolPath
 from atomforge_core.task.capability import TaskCapabilitySpec
 from atomforge_core.task.executor import TaskExecutor
 from atomforge_core.task.result import TaskResult, TaskResultT
-from atomforge_core.task.spec import TaskSpecT
+from atomforge_core.task.spec import TaskSpecT, declared_result_type
 from atomforge_runtime.registry.loading import (
     load_environment_factory,
     load_instance,
@@ -44,6 +44,17 @@ class TaskRegistration(Generic[TaskSpecT, TaskResultT]):
             kind=self.kind,
             field_name="result_model",
         )
+        # The spec's type parameter types SubprocessBackend.execute; this
+        # class is what the result is validated with. They must agree.
+        declared = declared_result_type(self.spec_model)
+        if not issubclass(loaded, declared):
+            raise TypeError(
+                f"Task registration '{self.kind}': the manifest's result_model "
+                f"{_qualname(loaded)} is not the result type its spec "
+                f"{_qualname(self.spec_model)} declares "
+                f"(TaskSpec[{_qualname(declared)}]); name the same class in "
+                "both, or a subclass of it in result_model"
+            )
         return cast("type[TaskResultT]", loaded)
 
     @cached_property
@@ -115,3 +126,7 @@ class TaskRegistration(Generic[TaskSpecT, TaskResultT]):
     def validate_strict(self) -> None:
         for _, _, loader in self._strict_validation_entries():
             loader()
+
+
+def _qualname(cls: type) -> str:
+    return f"{cls.__module__}:{cls.__qualname__}"

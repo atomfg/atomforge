@@ -299,3 +299,39 @@ def build_family_registration(
         environment_factory_path=SymbolPath("runtime_fakes:FakeEnvironmentFactory"),
         resource_capabilities_path=SymbolPath(resource_capabilities),
     )
+
+
+# A task whose spec names its result type: the manifest's result model must
+# be that type or a subclass of it.
+
+
+class TypedFakeResult(TaskResult):
+    kind: Literal["typed-fake"] = "typed-fake"
+    value: float
+
+
+class TypedFakeResultSubclass(TypedFakeResult):
+    extra_value: float = 0.0
+
+
+class OtherFakeResult(TaskResult):
+    kind: Literal["typed-fake"] = "typed-fake"
+    other_value: float
+
+
+class TypedFakeTask(TaskSpec[TypedFakeResult]):
+    kind: Literal["typed-fake"] = "typed-fake"
+
+    def required_model_properties(self) -> frozenset[Property]:
+        return frozenset({Property.ENERGY})
+
+
+def build_typed_task_registration(result_model: str) -> TaskRegistration:
+    from atomforge_core.registry.symbol_path import SymbolPath
+
+    return replace(
+        build_task_registration(),
+        kind="typed-fake",
+        spec_model=TypedFakeTask,
+        result_model_path=SymbolPath(f"runtime_fakes:{result_model}"),
+    )

@@ -117,7 +117,7 @@ Tasks are discovered through manifests. A `TaskManifest` connects a task kind to
 - `kind`: the unique task identifier.
 - `spec_model`: the `TaskSpec` class.
 - `executor_cls`: the default worker-side `TaskExecutor`, if one exists.
-- `result_model`: the `TaskResult` class, the same class as the spec's type parameter.
+- `result_model`: the `TaskResult` class. It must be the spec's type parameter or a subclass of it; the registry checks this when it loads the task, and `execute` reports a mismatch before it starts any work.
 - `capability_spec`: task capability metadata.
 - `environment_factory_cls`: the factory that describes task-side runtime dependencies.
 

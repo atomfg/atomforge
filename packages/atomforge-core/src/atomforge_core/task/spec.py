@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import TYPE_CHECKING, ClassVar, Generic
+from typing import TYPE_CHECKING, Any, ClassVar, Generic
 
 from pydantic import BaseModel, ConfigDict, Field
 from typing_extensions import TypeVar
@@ -39,3 +39,20 @@ class TaskSpec(BaseModel, Generic[ResultT]):
 
 
 TaskSpecT = TypeVar("TaskSpecT", bound=TaskSpec)
+
+
+def declared_result_type(spec: type[TaskSpec[Any]]) -> type[TaskResult]:
+    """The result type ``spec`` names as its ``TaskSpec`` type parameter.
+
+    ``TaskResult`` when the spec names none, or names a type variable that a
+    subclass did not fill in: the spec then promises no more than a
+    ``TaskResult``.
+    """
+    for cls in spec.__mro__:
+        metadata = getattr(cls, "__pydantic_generic_metadata__", None)
+        if not metadata or metadata["origin"] is not TaskSpec:
+            continue
+        (argument,) = metadata["args"] or (TaskResult,)
+        if isinstance(argument, type) and issubclass(argument, TaskResult):
+            return argument
+    return TaskResult

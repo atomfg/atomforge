@@ -714,3 +714,55 @@ def test_try_execute_reports_unexpected_task_response(backend, mocker):
     assert record.phase == "task_execution"
     assert record.error.error_type == "UnexpectedResponse"
     assert "got init_model" in record.error.message
+
+
+def test_mismatched_result_model_fails_before_the_environment(backend, mocker):
+    # The spec says TaskSpec[SinglePointResult]; the registration names
+    # OptimizeResult. execute would type its result as the former and return
+    # the latter, so the task is rejected before any work starts.
+    from typing import Literal
+
+    from atomforge_builtins.model.ase_lj import LennardJones
+    from atomforge_builtins.task.single_point.result import SinglePointResult
+    from atomforge_core.property import Property
+    from atomforge_core.registry.symbol_path import SymbolPath
+    from atomforge_runtime.registry.task.task_registration import TaskRegistration
+
+    class MismatchedTask(TaskSpec[SinglePointResult]):
+        kind: Literal["mismatched"] = "mismatched"
+
+        def required_model_properties(self) -> frozenset[Property]:
+            return frozenset({Property.ENERGY})
+
+    backend._task_registry._register(
+        TaskRegistration(
+            kind="mismatched",
+            spec_model=MismatchedTask,
+            result_model_path=SymbolPath(
+                "atomforge_builtins.task.optimize.result:OptimizeResult"
+            ),
+            executor_class_path=SymbolPath(
+                "atomforge_builtins.task.single_point.executor:SinglePointExecutor"
+            ),
+            capability_spec_path=SymbolPath(
+                "atomforge_builtins.task.single_point.definitions:"
+                "SinglePointCapabilitySpec"
+            ),
+            environment_factory_path=SymbolPath(
+                "atomforge_builtins.task.single_point.environment:"
+                "SinglePointEnvironmentFactory"
+            ),
+            source=["atomforge-builtins"],
+        ),
+        "mismatched",
+    )
+    get_environment_session = mocker.patch.object(backend, "get_environment_session")
+
+    record = backend.try_execute(MismatchedTask(), model=LennardJones())
+
+    assert record.status == "error"
+    assert record.phase == "input_validation"
+    assert record.error is not None
+    assert "OptimizeResult" in record.error.message
+    assert "SinglePointResult" in record.error.message
+    get_environment_session.assert_not_called()

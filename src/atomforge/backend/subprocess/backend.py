@@ -238,6 +238,17 @@ class SubprocessBackend:
                     message=report.reason or "Task is not executable",
                 ),
             )
+        try:
+            # Loading checks the result model against the spec's type
+            # parameter: a task that declares two result types fails here,
+            # before an environment is built.
+            task_registration.load_result_model()
+        except Exception as exc:
+            return attempt.partial_record(
+                status="error",
+                phase="input_validation",
+                error=error_from_exception(exc),
+            )
 
         env_spec = None
         try:
