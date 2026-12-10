@@ -56,7 +56,7 @@ def check_resource_capabilities(value: object) -> ResourceCapabilities:
 
 
 def resolve_declaration(
-    declaration: T | Callable[[ModelSpec], T],
+    declaration: object,
     spec: ModelSpec,
     check: Callable[[object], T],
 ) -> T:
@@ -131,7 +131,7 @@ def union_resource_capabilities(
 
 
 def kind_declaration(
-    declaration: T | Callable[[ModelSpec], T],
+    declaration: object,
     spec_cls: type[ModelSpec],
     check: Callable[[object], T],
     union: Callable[[Iterable[T]], T],
