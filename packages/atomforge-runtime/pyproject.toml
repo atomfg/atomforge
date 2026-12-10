@@ -4,7 +4,7 @@ version = "0.2.0"
 description = "Atomforge runtime package."
 readme = "README.md"
 authors = [
-    { name = "Mads-Peter", email = "machri@phys.au.dk" }
+    { name = "the atomforge developers" }
 ]
 license = "Apache-2.0"
 license-files = ["LICENSE"]
