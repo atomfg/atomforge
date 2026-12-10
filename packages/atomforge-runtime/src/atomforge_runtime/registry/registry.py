@@ -1,5 +1,8 @@
 from __future__ import annotations
 
+from collections.abc import Callable, Iterator
+from typing import Any, Generic, TypeVar
+
 from typing_extensions import Self
 
 from atomforge_runtime.registry.strict import (
@@ -8,27 +11,32 @@ from atomforge_runtime.registry.strict import (
 )
 
 
-class EntryPointRegistryBase:
+RegistrationT = TypeVar("RegistrationT")
+
+
+class EntryPointRegistryBase(Generic[RegistrationT]):
     entry_point_group: str
     manifest_type: type
-    converter: callable
+    # (manifest, entry_point_name=..., entry_point_package=...) ->
+    # (registration, kind)
+    converter: Callable[..., tuple[RegistrationT, str]]
     kind_label: str
 
     def __init__(self) -> None:
-        self._registrations = {}
+        self._registrations: dict[str, RegistrationT] = {}
 
-    def _register(self, registration, kind: str) -> None:
+    def _register(self, registration: RegistrationT, kind: str) -> None:
         if kind in self._registrations:
             raise ValueError(f"{self.kind_label} already registered: {kind}")
         self._registrations[kind] = registration
 
-    def get(self, kind: str):
+    def get(self, kind: str) -> RegistrationT:
         try:
             return self._registrations[kind]
         except KeyError as exc:
             raise KeyError(f"Unknown {self.kind_label}: {kind}") from exc
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[tuple[str, RegistrationT]]:
         return iter(self._registrations.items())
 
     def _load_entry_points(self) -> None:
@@ -45,20 +53,26 @@ class EntryPointRegistryBase:
                     f"Entry point '{ep.name}' must be a {self.manifest_type.__name__} instance"
                 )
 
+            if ep.dist is None:
+                raise ValueError(
+                    f"Entry point '{ep.name}' does not come from an installed "
+                    "distribution"
+                )
+            package = ep.dist.name
             registration, kind = self.converter(
-                manifest, entry_point_name=ep.name, entry_point_package=ep.dist.name
+                manifest, entry_point_name=ep.name, entry_point_package=package
             )
 
             if kind in self._registrations:
                 raise ValueError(
-                    f"{self.kind_label} already registered: {ep.name} (from {ep.dist.name} and {entry_point_packages[kind]})"
+                    f"{self.kind_label} already registered: {ep.name} (from {package} and {entry_point_packages[kind]})"
                 )
 
             self._register(registration, kind)
-            entry_point_packages[kind] = ep.dist.name
+            entry_point_packages[kind] = package
 
     def _collect_registration_strict_failures(
-        self, registration
+        self, registration: Any
     ) -> list[StrictValidationFailure]:
         collect_checks = getattr(registration, "_strict_validation_entries", None)
         if collect_checks is None:

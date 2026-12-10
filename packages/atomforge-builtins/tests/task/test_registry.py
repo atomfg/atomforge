@@ -32,10 +32,10 @@ def test_task_registry_duplicate_kind_fails():
         source=["atomforge-builtins"],
     )
 
-    registry._register(registration, task_kind="bfgs")
+    registry._register(registration, "bfgs")
 
     with pytest.raises(ValueError):
-        registry._register(registration, task_kind="bfgs")
+        registry._register(registration, "bfgs")
 
 
 def test_builtin_registration_exposes_capabilities_and_environment(example_structure):

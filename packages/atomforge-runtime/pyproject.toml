@@ -40,3 +40,8 @@ python-version = "3.10"
 
 [tool.ty.src]
 include = ["src"]
+
+# Imported only by the torch probe, which runs in a model's worker
+# environment.
+[tool.ty.analysis]
+allowed-unresolved-imports = ["torch"]
