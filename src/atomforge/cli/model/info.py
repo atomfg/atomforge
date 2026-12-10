@@ -1,11 +1,20 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 from atomforge.cli.model.main import model_cli
 import rich_click as click
 from rich.console import Console
 from rich.panel import Panel
 from collections import OrderedDict
 
+if TYPE_CHECKING:
+    from atomforge_runtime.registry.model.model_registration import (
+        ModelRegistration,
+    )
 
-def _get_description(model_registration):
+
+def _get_description(model_registration: ModelRegistration[Any]) -> str:
     description = model_registration.load_metadata().description
     if description:
         return description + "\n"
@@ -13,7 +22,7 @@ def _get_description(model_registration):
         return "No description available." + "\n"
 
 
-def _get_references(model_registration):
+def _get_references(model_registration: ModelRegistration[Any]) -> str:
     references = model_registration.load_metadata().references
     if references:
         ref_str = "\n".join(
@@ -25,7 +34,7 @@ def _get_references(model_registration):
     return ref_str + "\n"
 
 
-def _get_source(model_registration):
+def _get_source(model_registration: ModelRegistration[Any]) -> str:
     sources = model_registration.source
     if sources:
         return "\n".join(f"- [blue]{source}[/blue]" for source in sources) + "\n"
@@ -33,7 +42,7 @@ def _get_source(model_registration):
         return "No source information available." + "\n"
 
 
-def _get_accelerators(model_registration):
+def _get_accelerators(model_registration: ModelRegistration[Any]) -> str:
     capabilities = model_registration.load_resource_capabilities()
     accelerators = capabilities.accelerator
     if not accelerators:
@@ -46,7 +55,7 @@ def _get_accelerators(model_registration):
     return "\n".join(lines) + "\n"
 
 
-def _get_parameters(model_registration):
+def _get_parameters(model_registration: ModelRegistration[Any]) -> str:
     model_fields = model_registration.model_spec.model_fields
     if model_fields:
         parameters_str = ""
@@ -69,7 +78,7 @@ def _get_parameters(model_registration):
         return "No parameters available."
 
 
-def _get_dependencies(model_registration):
+def _get_dependencies(model_registration: ModelRegistration[Any]) -> str:
     dependencies = model_registration.load_environment_factory().dependency_summary
     if dependencies:
         dep_str = ""
@@ -91,7 +100,7 @@ def _get_dependencies(model_registration):
         return "No dependency information available." + "\n"
 
 
-def _get_structure_support(model_registration):
+def _get_structure_support(model_registration: ModelRegistration[Any]) -> str:
     from atomforge_core.model.metadata import VariantInfo
 
     from atomforge.cli.model._support import support_lines
@@ -105,7 +114,7 @@ def _get_structure_support(model_registration):
     return support_lines(info)
 
 
-def get_supported_properties(model_registration):
+def get_supported_properties(model_registration: ModelRegistration[Any]) -> str:
     properties = model_registration.load_supported_properties()
     if properties:
         return "\n".join(f"- [blue]{prop.value}[/blue]" for prop in properties) + "\n"
@@ -113,7 +122,7 @@ def get_supported_properties(model_registration):
         return "No supported properties information available." + "\n"
 
 
-def get_basic_info(model_registration):
+def get_basic_info(model_registration: ModelRegistration[Any]) -> str:
     metadata = model_registration.load_metadata()
     basic_info = f"Name: [blue]{metadata.name}[/blue]\n"
     basic_info += f"Kind: [blue]{metadata.id}[/blue]\n"
@@ -125,7 +134,7 @@ def get_basic_info(model_registration):
     name="info", help="Show detailed information about a specific model kind."
 )
 @click.argument("model_kind")
-def info_command(model_kind: str):
+def info_command(model_kind: str) -> None:
     from atomforge_runtime.registry.model.model_registry import ModelRegistry
 
     registry = ModelRegistry.default()

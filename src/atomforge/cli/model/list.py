@@ -1,9 +1,18 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, Any
+
 import rich_click as click
 from rich.console import Console
 from rich.table import Table
 
 from atomforge.cli.model.main import model_cli
 from enum import Enum
+
+if TYPE_CHECKING:
+    from atomforge_runtime.registry.model.model_registration import (
+        ModelRegistration,
+    )
 
 
 class TableColumn(Enum):
@@ -17,12 +26,13 @@ class TableColumn(Enum):
 
 
 class TableWriter:
-    def __init__(self, columns: str, *, strict: bool = False):
+    def __init__(self, columns: str, *, strict: bool = False) -> None:
         self.strict = strict
         self.columns = self._parse_columns(columns)
         self.table = self._setup_table()
 
-    def _parse_columns(self, columns: str) -> list[TableColumn]:
+    def _parse_columns(self, columns: str) -> list[str]:
+        """The column identifiers to show; ``kind`` always comes first."""
         column_converter = {
             TableColumn.SUPPORTED_PROPERTIES.value: "supported_properties",
             TableColumn.FAMILY.value: "family",
@@ -33,24 +43,16 @@ class TableWriter:
         }
 
         if columns == "all":
-            columns = [column.value for column in TableColumn]
-        else:
-            chars = columns
-            for c in chars:
-                if c not in column_converter:
-                    raise ValueError(
-                        f"Invalid column identifier '{c}'. Valid identifiers are: {', '.join(column_converter.keys())}"
-                    )
-            columns = [
-                column.value for column in TableColumn if column.value in columns
-            ]
-            columns = [
-                TableColumn.KIND.value
-            ] + columns  # Ensure 'kind' is always included
+            return [column.value for column in TableColumn]
+        for c in columns:
+            if c not in column_converter:
+                raise ValueError(
+                    f"Invalid column identifier '{c}'. Valid identifiers are: {', '.join(column_converter.keys())}"
+                )
+        selected = [column.value for column in TableColumn if column.value in columns]
+        return [TableColumn.KIND.value, *selected]
 
-        return columns
-
-    def _setup_table(self):
+    def _setup_table(self) -> Table:
         table = Table(title="Atomforge Models", show_lines=True)
         table.add_column("Kind", style="cyan", no_wrap=True)
         if self.strict:
@@ -71,28 +73,30 @@ class TableWriter:
 
         return table
 
-    def _kind_to_str(self, kind):
+    def _kind_to_str(self, kind: str) -> str:
         return kind
 
-    def _supported_properties_to_str(self, model_registration):
+    def _supported_properties_to_str(
+        self, model_registration: ModelRegistration[Any]
+    ) -> str:
         properties = model_registration.load_supported_properties()
         if properties:
             return ", ".join(p.value for p in properties)
         else:
             return "N/A"
 
-    def _family_to_str(self, model_registration):
+    def _family_to_str(self, model_registration: ModelRegistration[Any]) -> str:
         method_family = model_registration.load_metadata().method_family
-        return method_family if method_family else "N/A"
+        return method_family
 
-    def _variants_to_str(self, model_registration):
+    def _variants_to_str(self, model_registration: ModelRegistration[Any]) -> str:
         return str(len(model_registration.model_spec.variants()))
 
-    def _accelerator_to_str(self, model_registration):
+    def _accelerator_to_str(self, model_registration: ModelRegistration[Any]) -> str:
         accelerators = model_registration.load_resource_capabilities().accelerator
         return ", ".join(accelerators) if accelerators else "N/A"
 
-    def _dependencies_to_str(self, model_registration):
+    def _dependencies_to_str(self, model_registration: ModelRegistration[Any]) -> str:
         summary = model_registration.load_environment_factory().dependency_summary
         if not summary:
             return "N/A"
@@ -102,16 +106,18 @@ class TableWriter:
         )
         return ", ".join(requirements) if requirements else "N/A"
 
-    def _plugin_source_to_str(self, model_registration):
+    def _plugin_source_to_str(self, model_registration: ModelRegistration[Any]) -> str:
         sources = model_registration.source
         return ", ".join(sources) if sources else "N/A"
 
-    def _failed_value_for_column(self, column, model_registration):
+    def _failed_value_for_column(
+        self, column: str, model_registration: ModelRegistration[Any]
+    ) -> str:
         if column == TableColumn.PLUGIN_SOURCE.value:
             return self._plugin_source_to_str(model_registration)
         return "N/A"
 
-    def _strict_status_to_str(self, strict_result):
+    def _strict_status_to_str(self, strict_result: tuple[bool, str] | None) -> str:
         if strict_result is None:
             return ""
 
@@ -121,7 +127,12 @@ class TableWriter:
 
         return f"[red]FAIL[/red]: {message}"
 
-    def add_row(self, kind, model_registration, strict_result=None):
+    def add_row(
+        self,
+        kind: str,
+        model_registration: ModelRegistration[Any],
+        strict_result: tuple[bool, str] | None = None,
+    ) -> None:
         row = [self._kind_to_str(kind)]
         if self.strict:
             row.append(self._strict_status_to_str(strict_result))
@@ -189,7 +200,7 @@ class TableWriter:
     is_flag=True,
     help="Load the model registry in strict mode and validate all lazy fields.",
 )
-def list_command(columns: str, family: str, strict: bool):
+def list_command(columns: str, family: str | None, strict: bool) -> None:
     from atomforge_runtime.registry.model.model_registry import ModelRegistry
 
     console = Console()

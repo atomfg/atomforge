@@ -54,7 +54,7 @@ class InstallPathNotWritable(RuntimeError):
     """An environment must be built, but the install path cannot be
     written."""
 
-    def __init__(self, path: Path, reason: str):
+    def __init__(self, path: Path, reason: str) -> None:
         self.path = path
         super().__init__(
             f"Cannot build environments in the install path {path}: {reason}. "
@@ -78,7 +78,7 @@ class EnvironmentProvider(ABC):
         install_path: Path,
         *,
         warn_when_building: bool = True,
-    ):
+    ) -> None:
         # Warn when an environment is built while preloaded search paths are
         # configured. Off for deliberate builds (`atomforge env preload`).
         self.warn_when_building = warn_when_building

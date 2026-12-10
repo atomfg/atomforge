@@ -39,9 +39,7 @@ def execute_returns_the_task_result(
         backend.execute(BatchSinglePoint(structures=(structure,)), model),
         BatchSinglePointResult,
     )
-    assert_type(
-        backend.execute(Optimize(structure=structure), model), OptimizeResult
-    )
+    assert_type(backend.execute(Optimize(structure=structure), model), OptimizeResult)
     assert_type(backend.execute(BFGS(structure=structure), model), BFGSResult)
     assert_type(
         backend.execute(AnalyzeSymmetry(structure=structure)),

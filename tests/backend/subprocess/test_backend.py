@@ -654,3 +654,63 @@ def test_execute_model_free_rejects_model_argument(backend):
 
     with pytest.raises(ValueError, match="model-free"):
         backend.execute(task, model=object())
+
+
+def test_prepare_model_rejects_unexpected_response(backend, mocker):
+    # Before the typing pass, any non-error response was cached as a model
+    # session.
+    class MockResponse:
+        operation = "task"
+
+    mocker.patch(
+        "atomforge.backend.subprocess.backend._retrieve_environment_session",
+        return_value=Mock(env_subprocess=None, env_key="env-key"),
+    )
+    mocker.patch(
+        "atomforge.backend.subprocess.backend._prepare_init_model_request",
+        return_value=None,
+    )
+    mocker.patch(
+        "atomforge.backend.subprocess.backend._send_request_and_get_response",
+        return_value=MockResponse(),
+    )
+
+    with pytest.raises(RuntimeError, match="Expected init_model response, got task"):
+        backend.prepare_model(model_spec=None, task_spec=None, exec_resources=None)
+    assert backend.prepared_models == {}
+
+
+def test_try_execute_reports_unexpected_task_response(backend, mocker):
+    # Before the typing pass, a response that was neither a task result, an
+    # error nor an incompatibility failed on a missing attribute.
+    task = TaskOnlySpec(value=9)
+    env_spec = EnvironmentSpec(name="task-only-env")
+
+    mock_env_subprocess = mocker.Mock()
+    mock_env_subprocess.get_request_counter.side_effect = [1]
+    registration = mocker.Mock()
+    registration.has_default_executor.return_value = True
+    registration.load_environment_factory.return_value = lambda task: env_spec
+    registration.load_result_model.return_value = TaskOnlyResult
+    backend._task_registry.get = mocker.Mock(return_value=registration)
+    mocker.patch.object(
+        backend,
+        "get_environment_session",
+        return_value=make_environment_session(env_spec, mock_env_subprocess),
+    )
+
+    class MockResponse:
+        operation = "init_model"
+        request_id = "1"
+
+    mocker.patch(
+        "atomforge.backend.subprocess.backend._send_request_and_get_response",
+        return_value=MockResponse(),
+    )
+
+    record = backend.try_execute(task)
+
+    assert record.status == "error"
+    assert record.phase == "task_execution"
+    assert record.error.error_type == "UnexpectedResponse"
+    assert "got init_model" in record.error.message

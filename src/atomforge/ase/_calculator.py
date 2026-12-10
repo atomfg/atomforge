@@ -21,6 +21,8 @@ from atomforge.ase._conversion import CHARGE_KEY, SPIN_KEY, atoms_to_structure
 from atomforge.backend.subprocess.backend import SubprocessBackend
 
 if TYPE_CHECKING:
+    from types import TracebackType
+
     from ase import Atoms
     from atomforge_builtins.task.single_point import SinglePointResult
     from atomforge_core.model.spec import ModelSpec
@@ -115,7 +117,12 @@ class AtomforgeCalculator(Calculator):
     def __enter__(self) -> AtomforgeCalculator:
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb) -> None:
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         self.close()
 
     def check_state(self, atoms: Atoms, tol: float = 1e-15) -> list[str]:
@@ -133,6 +140,8 @@ class AtomforgeCalculator(Calculator):
         system_changes: list[str] = all_changes,
     ) -> None:
         super().calculate(atoms, properties, system_changes)
+        if self.atoms is None:
+            raise ValueError("No atoms to calculate.")
         task = SinglePoint(
             structure=atoms_to_structure(self.atoms), properties=_PROPERTIES
         )
