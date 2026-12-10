@@ -56,3 +56,7 @@ python-version = "3.10"
 
 [tool.ty.src]
 include = ["src"]
+
+# Imported only inside executors, which run in the task's worker environment.
+[tool.ty.analysis]
+allowed-unresolved-imports = ["pymatgen.**"]

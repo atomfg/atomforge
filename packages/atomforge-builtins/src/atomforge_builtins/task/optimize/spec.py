@@ -6,6 +6,8 @@ from atomforge_core.property import Property
 from atomforge_core.structure import StructureData
 from atomforge_core.task.spec import TaskSpec
 
+from atomforge_builtins.task.optimize.result import OptimizeResult
+
 from atomforge_builtins.task.optimize.definitions import KIND
 
 
@@ -39,7 +41,7 @@ OptimizeConstraint: TypeAlias = Annotated[
 ]
 
 
-class Optimize(TaskSpec):
+class Optimize(TaskSpec[OptimizeResult]):
     kind: Literal["optimize"] = KIND
     structure: StructureData
     fmax: float = 0.05

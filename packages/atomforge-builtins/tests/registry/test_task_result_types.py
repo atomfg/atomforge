@@ -13,8 +13,8 @@ import pytest
 from atomforge_core.task.spec import TaskSpec
 
 
-def _load(path: str):
-    module, attr = path.split(":")
+def _load(path) -> object:
+    module, attr = str(path).split(":")
     return getattr(import_module(module), attr)
 
 

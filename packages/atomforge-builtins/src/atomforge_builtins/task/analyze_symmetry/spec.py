@@ -6,10 +6,12 @@ from atomforge_core.property import Property
 from atomforge_core.structure import StructureData
 from atomforge_core.task.spec import TaskSpec
 
+from atomforge_builtins.task.analyze_symmetry.result import AnalyzeSymmetryResult
+
 from atomforge_builtins.task.analyze_symmetry.definitions import KIND
 
 
-class AnalyzeSymmetry(TaskSpec):
+class AnalyzeSymmetry(TaskSpec[AnalyzeSymmetryResult]):
     requires_model = False
     kind: Literal["analyze_symmetry"] = KIND
     structure: StructureData = Field(

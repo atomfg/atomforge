@@ -56,7 +56,9 @@ class TrivialExecutor(ModelExecutor[Trivial]):
     def __init__(self, spec: Trivial, resolved_resources: ResolvedResources) -> None:
         super().__init__(spec, resolved_resources)
 
-    def compute(self, structure: StructureData, properties: frozenset[Property]):
+    def compute(
+        self, structure: StructureData, properties: frozenset[Property]
+    ) -> ModelResult:
 
         # Calculate forces if requested, otherwise set to None to avoid unnecessary computation
         if Property.FORCES in properties:
