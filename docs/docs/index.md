@@ -65,9 +65,8 @@ PyTorch and two on different TensorFlow versions, across three Python versions.
 
 # Structure, task and backend
 from ase.build import bulk
+from atomforge import SinglePoint, SubprocessBackend
 from atomforge.ase import atoms_to_structure
-from atomforge.backend.subprocess.backend import SubprocessBackend
-from atomforge_builtins.task.single_point import SinglePoint
 
 # Model specs
 from atomforge_grace import GRACE

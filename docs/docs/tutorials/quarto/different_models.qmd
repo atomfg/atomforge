@@ -6,9 +6,7 @@ This tutorial shows how `atomforge` enables the use of different models all
 running in isolated environments. 
 
 ```{python}
-from atomforge.backend.subprocess.backend import SubprocessBackend
-from atomforge_builtins.task.single_point import SinglePoint
-from atomforge_core.structure import StructureData
+from atomforge import SinglePoint, StructureData, SubprocessBackend
 
 # Importing different ModelSpecs for four different models.
 from atomforge_chgnet import CHGNet

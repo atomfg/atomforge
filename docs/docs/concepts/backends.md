@@ -15,9 +15,7 @@ At a high level, a backend connects three things:
 A minimal execution looks like this:
 
 ```python
-from atomforge.backend.subprocess import SubprocessBackend
-from atomforge_builtins.model.ase_lj import LennardJones
-from atomforge_builtins.task.single_point import SinglePoint
+from atomforge import LennardJones, SinglePoint, SubprocessBackend
 
 task = SinglePoint(structure=structure, properties=["energy", "forces"])
 model = LennardJones()

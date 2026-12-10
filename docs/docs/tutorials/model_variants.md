@@ -9,9 +9,7 @@ what happens when a variant cannot take the structure: here, a charged
 molecule given to models that do not read charge.
 
 ``` python
-from atomforge.backend.subprocess.backend import SubprocessBackend
-from atomforge_builtins.task.single_point import SinglePoint
-from atomforge_core.structure import StructureData
+from atomforge import SinglePoint, StructureData, SubprocessBackend
 from atomforge_orb import OrbV3
 ```
 
