@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import abstractmethod
-from typing import ClassVar, Generic
+from typing import TYPE_CHECKING, ClassVar, Generic
 
 from pydantic import BaseModel, ConfigDict, Field
 from typing_extensions import TypeVar
@@ -24,8 +24,14 @@ class TaskSpec(BaseModel, Generic[ResultT]):
     # attribute, but it is not part of the serialized task payload.
     requires_model: ClassVar[bool] = True
     execution_policy: ExecutionPolicy = Field(default=ExecutionPolicy.DEFAULT)
-    # Every task narrows this to its own ``Literal`` with a default.
-    kind: str
+    if TYPE_CHECKING:
+        # Every task narrows ``kind`` to its own ``Literal`` with a default.
+        # Read-only for type checkers, so that narrowing is a valid override
+        # (a task is not frozen, and a writable ``str`` could not be narrowed).
+        @property
+        def kind(self) -> str: ...
+    else:
+        kind: str
 
     @abstractmethod
     def required_model_properties(self) -> frozenset[Property]:
