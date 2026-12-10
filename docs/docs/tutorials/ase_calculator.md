@@ -89,8 +89,8 @@ foundation models. Highlighted lines differ from the ASE version.
     from ase.eos import EquationOfState
     from ase.units import kJ
 
+    from atomforge import SubprocessBackend
     from atomforge.ase import AtomforgeCalculator
-    from atomforge.backend.subprocess import SubprocessBackend
     from atomforge_chgnet import CHGNet
     from atomforge_mace import MACE
     from atomforge_orb import OrbV3
@@ -157,8 +157,8 @@ from ase.calculators.emt import EMT
 from ase.eos import EquationOfState
 from ase.units import kJ
 
+from atomforge import SubprocessBackend
 from atomforge.ase import AtomforgeCalculator
-from atomforge.backend.subprocess import SubprocessBackend
 from atomforge_chgnet import CHGNet
 from atomforge_mace import MACE
 from atomforge_orb import OrbV3

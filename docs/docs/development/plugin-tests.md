@@ -285,7 +285,7 @@ in the result's provenance.
 The same task is useful outside the tests:
 
 ```python
-from atomforge_builtins.task.describe_model_result import DescribeModelResult
+from atomforge import DescribeModelResult
 
 description = backend.execute(
     DescribeModelResult(structure=structure, properties={"energy", "forces"}),

@@ -48,6 +48,18 @@ library) are installed in a separate environment the first time the model is
 used, and its weights are downloaded when it is loaded, so plugins whose models
 need conflicting dependencies can be installed together.
 
+## What you import
+
+A script imports from three places:
+
+- `atomforge`: the backend, the structure, the built-in tasks and their
+  results, and the Lennard-Jones model, for example
+  `from atomforge import SinglePoint, StructureData, SubprocessBackend`.
+- `atomforge.ase`: the ASE calculator and `atoms_to_structure`, with the
+  `ase` extra.
+- the plugins, one per family of models, for example
+  `from atomforge_mace import MACE`.
+
 ## Next
 
 - [Introduction](mental_model.md): what atomforge does, in a few diagrams.

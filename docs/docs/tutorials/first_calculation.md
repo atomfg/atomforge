@@ -4,10 +4,12 @@
 [Download notebook](first_calculation.ipynb)
 
 ``` python
-from atomforge.backend.subprocess.backend import SubprocessBackend
-from atomforge_builtins.task.single_point import SinglePoint
-from atomforge_core.structure import StructureData
-from atomforge_builtins.model.ase_lj import LennardJones
+from atomforge import (
+    LennardJones,
+    SinglePoint,
+    StructureData,
+    SubprocessBackend,
+)
 ```
 
 This tutorial shows how a single-point calculation can be done using

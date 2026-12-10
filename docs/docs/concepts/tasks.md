@@ -16,8 +16,7 @@ A `TaskSpec` is a Pydantic model that describes the requested computation. It is
 The built-in single-point task is a model-backed task. It asks a model to compute selected properties for one structure:
 
 ```python
-from atomforge_builtins.task.single_point import SinglePoint
-from atomforge_core.structure import StructureData
+from atomforge import SinglePoint, StructureData
 
 structure = StructureData(
     positions=[[0, 0, 0], [1, 0, 0]],
