@@ -27,7 +27,7 @@ import json
 import types
 import warnings
 from itertools import product
-from typing import Any, Literal, TypeVar, Union, get_args, get_origin
+from typing import TYPE_CHECKING, Any, Literal, TypeVar, Union, get_args, get_origin
 
 from pydantic import BaseModel, ConfigDict, ValidationError
 
@@ -92,8 +92,14 @@ class ModelSpec(BaseModel):
     model_config = ConfigDict(frozen=True, extra="forbid")
 
     environment_profile: str = "tested"
-    # Every spec narrows this to its own ``Literal`` with a default.
-    kind: str
+    if TYPE_CHECKING:
+        # Every spec narrows ``kind`` to its own ``Literal`` with a default.
+        # Read-only for type checkers, as on TaskSpec: a ``type[ModelSpec]``
+        # can then be called without ``kind``, as every concrete spec can.
+        @property
+        def kind(self) -> str: ...
+    else:
+        kind: str
 
     @classmethod
     def __pydantic_init_subclass__(cls, **kwargs: Any) -> None:
