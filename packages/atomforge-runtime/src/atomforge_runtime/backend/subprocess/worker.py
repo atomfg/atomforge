@@ -5,7 +5,7 @@ from dataclasses import dataclass
 import sys
 import time
 import traceback
-from typing import TextIO
+from typing import Any, TextIO
 
 from pydantic import ValidationError
 
@@ -26,6 +26,7 @@ from atomforge_core.model.spec import ModelSpec
 from atomforge_core.task.executability import CompatibilityCheck, ExecutionRoute
 from atomforge_core.task.executor import TaskExecutionContext, TaskExecutor
 from atomforge_core.task.spec import TaskSpec
+from atomforge_runtime.registry.model.model_registration import ModelRegistration
 from atomforge_runtime.registry.model.model_registry import ModelRegistry
 
 from atomforge_runtime.registry.task.task_registry import TaskRegistry
@@ -42,11 +43,13 @@ from atomforge_core.protocol.core import (
     write_response,
 )
 from atomforge_core.protocol.request import (
+    RequestMessage,
     ShutdownRequest,
     TaskRequest,
     InitModelRequest,
 )
 from atomforge_core.protocol.response import (
+    ResponseMessage,
     InitModelResponse,
     TaskResponse,
     ShutdownResponse,
@@ -118,7 +121,9 @@ class SubprocessWorker:
             message="worker shutting down",
         ), True
 
-    def _task_execution_case(self, request: TaskRequest) -> tuple[object, bool]:
+    def _task_execution_case(
+        self, request: TaskRequest
+    ) -> tuple[TaskResponse | IncompatibilityResponse | ErrorResponse, bool]:
         started = time.perf_counter()
         error: Exception | None = None
         response = None
@@ -133,6 +138,7 @@ class SubprocessWorker:
             traceback.print_exception(error, file=self._stderr)
             return self._failed_execution_case(request.request_id, error, diagnostics)
 
+        assert response is not None  # set whenever no error was raised
         return response.model_copy(update={"diagnostics": diagnostics}), False
 
     @staticmethod
@@ -159,22 +165,18 @@ class SubprocessWorker:
             diagnostics=diagnostics,
         ), False
 
-    def _handle_request(self, request) -> tuple[object, bool]:
-
-        operation_handlers = {
-            "shutdown": self._shutdown_case,
-            "init_model": self._init_model_case,
-            "task": self._task_execution_case,
-        }
-
-        handler = operation_handlers.get(request.operation, None)
-        if handler is None:
-            return ErrorResponse(
-                request_id=request.request_id,
-                error=f"unknown operation: {request.operation}",
-            ), False
-
-        return handler(request)
+    def _handle_request(self, request: RequestMessage) -> tuple[ResponseMessage, bool]:
+        if isinstance(request, ShutdownRequest):
+            return self._shutdown_case(request)
+        if isinstance(request, InitModelRequest):
+            return self._init_model_case(request)
+        if isinstance(request, TaskRequest):
+            return self._task_execution_case(request)
+        # Not reachable for a validated request; kept for anything else.
+        return ErrorResponse(
+            request_id=getattr(request, "request_id", ""),
+            error=f"unknown operation: {getattr(request, 'operation', None)}",
+        ), False
 
     def _init_model_case(
         self, request: InitModelRequest
@@ -286,7 +288,7 @@ class SubprocessWorker:
 
     def _get_model_registration_for_task(
         self, request: TaskRequest, task_spec: TaskSpec
-    ):
+    ) -> ModelRegistration[Any] | None:
         if not task_spec.requires_model:
             return None
         if request.model_session_id is None:

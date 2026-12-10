@@ -104,7 +104,7 @@ class AtomforgeSettings(BaseModel):
         return data
 
     @field_validator("env_search_paths", mode="before")
-    def normalize_search_paths(cls, v):
+    def normalize_search_paths(cls, v: Any) -> tuple[Path, ...]:
         if isinstance(v, Path):
             return (v,)
         elif isinstance(v, str):
@@ -117,7 +117,7 @@ class AtomforgeSettings(BaseModel):
             raise ValueError(f"Invalid path value: {v}")
 
     @field_validator("env_install_path", mode="before")
-    def normalize_install_path(cls, v):
+    def normalize_install_path(cls, v: Any) -> Path:
         if isinstance(v, str):
             return Path(v)
         elif isinstance(v, Path):

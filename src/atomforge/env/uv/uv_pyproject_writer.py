@@ -16,6 +16,8 @@ class UVPyprojectWriter(PyprojectWriter):
         if uv_sources:
             extras += "[tool.uv.sources]\n"
             for dep in uv_sources:
+                if dep.url is None:
+                    raise ValueError(f"Editable dependency {dep.name} has no URL")
                 package_name = dep.name.replace("_", "-")
                 extras += (
                     f'{package_name} = {{ path = "{dep.url[7:]}", editable=true }}\n'

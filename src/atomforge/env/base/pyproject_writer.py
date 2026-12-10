@@ -27,7 +27,7 @@ class PyprojectWriter:
         python_version: str | None,
         dependencies: list[ResolvedDependency],
         extras: Mapping[str, str] | None = None,
-    ):
+    ) -> None:
         self.env_name = env_name
         self.python_version = python_version
         self.dependencies = dependencies

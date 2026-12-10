@@ -1,3 +1,5 @@
+from typing import Any
+
 __all__ = [
     "Property",
     "ModelResult",
@@ -14,7 +16,7 @@ __all__ = [
 ]
 
 
-def __getattr__(name: str):
+def __getattr__(name: str) -> Any:
     if name == "Property":
         from ..property import Property
 

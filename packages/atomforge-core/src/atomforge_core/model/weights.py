@@ -76,7 +76,7 @@ class LocalWeights(BaseModel):
     label: str | None = None
     provider_version: str | None = None
 
-    def __init__(self, path: str | os.PathLike | None = None, /, **data: Any):
+    def __init__(self, path: str | os.PathLike | None = None, /, **data: Any) -> None:
         if path is not None:
             data["path"] = path
         super().__init__(**data)

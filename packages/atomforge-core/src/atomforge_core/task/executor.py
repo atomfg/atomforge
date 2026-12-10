@@ -7,8 +7,14 @@ from atomforge_core.model.executor import ModelExecutor
 from atomforge_core.resources.resource_models import ResolvedResources
 from atomforge_core.task.executability import CompatibilityCheck
 
-from atomforge_core.task.result import TaskResultT
-from atomforge_core.task.spec import TaskSpecT
+from typing import TypeVar
+
+from atomforge_core.task.result import TaskResult
+from atomforge_core.task.spec import TaskSpec
+
+# A protocol takes its spec contravariantly and returns its result covariantly.
+_SpecT_contra = TypeVar("_SpecT_contra", bound=TaskSpec, contravariant=True)
+_ResultT_co = TypeVar("_ResultT_co", bound=TaskResult, covariant=True)
 
 
 @dataclass(frozen=True)
@@ -28,15 +34,17 @@ def require_model_executor(
 
 
 @typing.runtime_checkable
-class TaskExecutor(Protocol[TaskSpecT, TaskResultT]):
+class TaskExecutor(Protocol[_SpecT_contra, _ResultT_co]):
     @classmethod
     def check_compatibility(
         cls,
-        spec: TaskSpecT,
+        spec: _SpecT_contra,
         context: TaskExecutionContext,
     ) -> CompatibilityCheck:
         return CompatibilityCheck(ok=True)
 
     @abstractmethod
-    def execute(self, spec: TaskSpecT, context: TaskExecutionContext) -> TaskResultT:
+    def execute(
+        self, spec: _SpecT_contra, context: TaskExecutionContext
+    ) -> _ResultT_co:
         raise NotImplementedError

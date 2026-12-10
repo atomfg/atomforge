@@ -12,7 +12,7 @@ from atomforge.cli.env.main import env_cli
         "preloaded search paths (other than the install path) are read-only."
     ),
 )
-def list_command():
+def list_command() -> None:
     provider = provider_from_settings()
     table = Table(title="Worker environments")
     table.add_column("Key", style="cyan", no_wrap=True)

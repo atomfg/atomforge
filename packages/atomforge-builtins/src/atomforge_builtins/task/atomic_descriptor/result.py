@@ -1,5 +1,6 @@
 from atomforge_core.task.result import TaskResult
 from pydantic import model_validator
+from typing_extensions import Self
 
 
 class AtomicDescriptorResult(TaskResult):
@@ -7,7 +8,7 @@ class AtomicDescriptorResult(TaskResult):
     natoms: int
 
     @model_validator(mode="after")
-    def validate_descriptor(self):
+    def validate_descriptor(self) -> Self:
         if len(self.descriptor) != self.natoms:
             raise ValueError(
                 f"descriptor must have {self.natoms} rows when natoms is {self.natoms}, "

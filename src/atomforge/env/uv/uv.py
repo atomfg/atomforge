@@ -8,6 +8,7 @@ from pathlib import Path
 from uv import find_uv_bin
 
 from atomforge_core.env.env import EnvironmentSpec
+from atomforge_core.provenance import EnvironmentProvenance
 
 from atomforge.env.base.handle import EnvironmentHandle
 from atomforge.env.base.info import EnvironmentInfo
@@ -39,7 +40,7 @@ class UVEnvironmentProvider(EnvironmentProvider):
         install_path: Path,
         *,
         warn_when_building: bool = True,
-    ):
+    ) -> None:
         super().__init__(
             search_path, install_path, warn_when_building=warn_when_building
         )
@@ -170,7 +171,7 @@ class UVEnvironmentProvider(EnvironmentProvider):
         self,
         spec: EnvironmentSpec,
         handle: EnvironmentHandle | None = None,
-    ):
+    ) -> EnvironmentProvenance:
         provenance = super().build_provenance(spec, handle)
         if handle is None:
             return provenance

@@ -1,17 +1,17 @@
+from typing import Any
+
+from atomforge_runtime.registry.model.model_registration import ModelRegistration
 from atomforge_runtime.registry.registry import EntryPointRegistryBase
 from atomforge_runtime.registry.model.model_helpers import manifest_to_registration
 from atomforge_core.model.spec import ModelSpec
 from atomforge_core.registry.model_manifest import ModelManifest
 
 
-class ModelRegistry(EntryPointRegistryBase):
+class ModelRegistry(EntryPointRegistryBase[ModelRegistration[Any]]):
     entry_point_group = "atomforge.model"
     manifest_type = ModelManifest
     converter = staticmethod(manifest_to_registration)
     kind_label = "Model kind"
-
-    def _register(self, registration, model_kind: str) -> None:
-        super()._register(registration, model_kind)
 
     def variant(self, variant_id: str) -> ModelSpec:
         """The spec of a variant, with default settings, from its id

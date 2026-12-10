@@ -95,6 +95,19 @@ class SinglePointResult(TaskResult):
     energies: list[float] | None
 ```
 
+A task names its result type as the type parameter of `TaskSpec`, so that `backend.execute` returns the task's own result type to a type checker:
+
+```python
+class SinglePoint(TaskSpec[SinglePointResult]):
+    kind: Literal["single_point"] = "single_point"
+    ...
+
+result = backend.execute(SinglePoint(structure=structure), model)
+result.energy  # a type checker knows result is a SinglePointResult
+```
+
+The type parameter only informs type checkers; it changes neither validation nor serialization. A task without one produces a plain `TaskResult`.
+
 Successful backend executions attach provenance to the returned `TaskResult`. That provenance records the task payload, model payload, environment information, requested and resolved resources, and execution timing.
 
 ## Task Manifests
@@ -104,7 +117,7 @@ Tasks are discovered through manifests. A `TaskManifest` connects a task kind to
 - `kind`: the unique task identifier.
 - `spec_model`: the `TaskSpec` class.
 - `executor_cls`: the default worker-side `TaskExecutor`, if one exists.
-- `result_model`: the `TaskResult` class.
+- `result_model`: the `TaskResult` class. It must be the spec's type parameter or a subclass of it; the registry checks this when it loads the task, and `execute` reports a mismatch before it starts any work.
 - `capability_spec`: task capability metadata.
 - `environment_factory_cls`: the factory that describes task-side runtime dependencies.
 

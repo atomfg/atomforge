@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 import rich_click as click
 from pydantic import ValidationError
 from rich.console import Console
@@ -6,8 +10,14 @@ from atomforge.cli.env._provider import provider_from_settings
 from atomforge.env.base.provider import InstallPathNotWritable
 from atomforge.cli.env.main import env_cli
 
+if TYPE_CHECKING:
+    from atomforge_core.env.env import EnvironmentSpec
+    from atomforge_core.model.spec import ModelSpec
+    from atomforge_runtime.registry.model.model_registry import ModelRegistry
+    from atomforge_runtime.registry.task.task_registry import TaskRegistry
 
-def _model_spec(model_registry, argument: str):
+
+def _model_spec(model_registry: ModelRegistry, argument: str) -> ModelSpec:
     kind, _, profile = argument.partition(":")
     try:
         handle = model_registry.get(kind)
@@ -23,7 +33,7 @@ def _model_spec(model_registry, argument: str):
         ) from None
 
 
-def _task_environment(task_registry, kind: str):
+def _task_environment(task_registry: TaskRegistry, kind: str) -> EnvironmentSpec:
     """The environment of a task kind, built from a task spec without inputs.
     A task whose environment depends on its inputs cannot be preloaded."""
     try:
@@ -58,7 +68,7 @@ def _task_environment(task_registry, kind: str):
     show_default=True,
     help="Task kind to build for; repeat for several.",
 )
-def preload_command(models: tuple[str, ...], tasks: tuple[str, ...]):
+def preload_command(models: tuple[str, ...], tasks: tuple[str, ...]) -> None:
     from atomforge.backend.subprocess._environment import setup_environment
     from atomforge_runtime.registry.model.model_registry import ModelRegistry
     from atomforge_runtime.registry.task.task_registry import TaskRegistry

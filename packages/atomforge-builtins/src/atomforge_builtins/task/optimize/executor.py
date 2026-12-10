@@ -1,3 +1,5 @@
+from __future__ import annotations
+
 from typing import TYPE_CHECKING
 
 from atomforge_core.task.executability import CompatibilityCheck
@@ -21,6 +23,7 @@ from atomforge_builtins.task.optimize.spec import (
 )
 
 if TYPE_CHECKING:
+    from ase.constraints import FixAtoms, FixCartesian
     from ase.optimize.optimize import Optimizer
 
 OptimizerName = str
@@ -37,7 +40,7 @@ def optimizer_class_for(name: OptimizerName) -> type["Optimizer"]:
     return optimizer_map[name]
 
 
-def constraint_to_ase(constraint: OptimizeConstraint):
+def constraint_to_ase(constraint: OptimizeConstraint) -> FixAtoms | FixCartesian:
     from ase.constraints import FixAtoms, FixCartesian
 
     if isinstance(constraint, FixAtomsConstraint):

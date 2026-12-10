@@ -1090,7 +1090,7 @@ class ModelPhysicsContract(_RuntimeContract):
             expected = physics.central_difference_force(plus, minus, step)
             errors[(atom, "xyz"[axis])] = abs(forces[atom][axis] - expected)
 
-        worst = max(errors, key=errors.get)
+        worst = max(errors, key=errors.__getitem__)
         assert errors[worst] <= tolerance.finite_difference, (
             f"force on atom {worst[0]} of the {structure_name} along "
             f"{worst[1]} differs from minus the energy gradient (central "

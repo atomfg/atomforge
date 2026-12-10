@@ -1,3 +1,7 @@
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
 from atomforge_core.model.executor import ModelExecutor
 from atomforge_core.model.result import ModelResult
 from atomforge_core.property import Property
@@ -5,6 +9,9 @@ from atomforge_core.resources.resource_models import ResolvedResources
 from atomforge_core.structure import StructureData
 
 from atomforge_builtins.model.ase_lj.spec import LennardJones
+
+if TYPE_CHECKING:
+    from ase import Atoms
 
 
 class LennardJonesExecutor(ModelExecutor[LennardJones]):
@@ -22,7 +29,7 @@ class LennardJonesExecutor(ModelExecutor[LennardJones]):
             smooth=spec.smooth,
         )
 
-    def convert_structure(self, structure: StructureData):
+    def convert_structure(self, structure: StructureData) -> Atoms:
         from ase import Atoms
 
         return Atoms(

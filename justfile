@@ -79,6 +79,34 @@ build-sif image="atomforge:dev" name="atomforge-dev":
 test-image:
     uv run pytest tests/image --image -rfE
 
+# Type checks: ty in each package (from its own directory, venv and Python
+# floor) and ruff's annotation rules (configured in pyproject.toml).
+typecheck-host:
+    uv run ty check
+
+typecheck-core:
+    cd packages/atomforge-core && uv run ty check
+
+typecheck-runtime:
+    cd packages/atomforge-runtime && uv run ty check
+
+typecheck-builtins:
+    cd packages/atomforge-builtins && uv run ty check
+
+typecheck-testing:
+    cd packages/atomforge-testing && uv run ty check
+
+typecheck-annotations:
+    uv run ruff check --select ANN --ignore ANN401 .
+
+typecheck:
+    just typecheck-core
+    just typecheck-runtime
+    just typecheck-builtins
+    just typecheck-testing
+    just typecheck-host
+    just typecheck-annotations
+
 test-all:
     just test-core
     just test-runtime
