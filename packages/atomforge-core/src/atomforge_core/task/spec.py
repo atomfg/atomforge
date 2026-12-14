@@ -48,11 +48,20 @@ def declared_result_type(spec: type[TaskSpec[Any]]) -> type[TaskResult]:
     subclass did not fill in: the spec then promises no more than a
     ``TaskResult``.
     """
-    for cls in spec.__mro__:
+    argument = None
+    # Start at TaskSpec and apply each specialization toward the concrete spec.
+    for cls in reversed(spec.__mro__):
         metadata = getattr(cls, "__pydantic_generic_metadata__", None)
-        if not metadata or metadata["origin"] is not TaskSpec:
+        if metadata is None:
             continue
-        (argument,) = metadata["args"] or (TaskResult,)
-        if isinstance(argument, type) and issubclass(argument, TaskResult):
-            return argument
+        origin = metadata["origin"]
+        if origin is None or not issubclass(origin, TaskSpec):
+            continue
+        if origin is TaskSpec:
+            (argument,) = metadata["args"]
+        else:
+            parameters = origin.__pydantic_generic_metadata__["parameters"]
+            argument = dict(zip(parameters, metadata["args"])).get(argument, argument)
+    if isinstance(argument, type) and issubclass(argument, TaskResult):
+        return argument
     return TaskResult
