@@ -161,8 +161,8 @@ class SubprocessBackend:
             task, model=model, exec_resources=exec_resources, timeout=timeout
         )
         if record.status == "success" and record.result is not None:
-            # Validated with the registered result model, which is the
-            # task's type parameter (checked for the built-in tasks).
+            # The task's registration checks its result model against the
+            # spec's declared result type before the worker runs.
             return cast("ResultT", record.result)
 
         message = (
@@ -242,7 +242,7 @@ class SubprocessBackend:
             # Loading checks the result model against the spec's type
             # parameter: a task that declares two result types fails here,
             # before an environment is built.
-            task_registration.load_result_model()
+            result_model = task_registration.load_result_model()
         except Exception as exc:
             return attempt.partial_record(
                 status="error",
@@ -308,6 +308,28 @@ class SubprocessBackend:
                 wall_time_s=wall_time_s,
                 error=error_from_worker(response),
             )
+        if (
+            response.operation != "task" and response.operation != "incompatibility"
+        ) or response.task_kind != request.task_kind:
+            if response.operation == "task" or response.operation == "incompatibility":
+                message = (
+                    f"Expected response for task {request.task_kind!r}, "
+                    f"got {response.task_kind!r}"
+                )
+            else:
+                message = f"Expected task response, got {response.operation}"
+            return attempt.full_error_record(
+                status="error",
+                phase="task_execution",
+                env_session=env_session,
+                resolved_resources=resolved_resources,
+                ended_at=ended_at,
+                wall_time_s=wall_time_s,
+                error=ExecutionErrorRecord(
+                    error_type="UnexpectedResponse",
+                    message=message,
+                ),
+            )
         if response.operation == "incompatibility":
             return attempt.full_error_record(
                 status="incompatibility",
@@ -321,28 +343,12 @@ class SubprocessBackend:
                     message=response.reason,
                 ),
             )
-        if response.operation != "task":
-            return attempt.full_error_record(
-                status="error",
-                phase="task_execution",
-                env_session=env_session,
-                resolved_resources=resolved_resources,
-                ended_at=ended_at,
-                wall_time_s=wall_time_s,
-                error=ExecutionErrorRecord(
-                    error_type="UnexpectedResponse",
-                    message=f"Expected task response, got {response.operation}",
-                ),
-            )
 
         try:
-            registration = self._task_registry.get(response.task_kind)
-            result = registration.load_result_model().model_validate(
-                response.result_payload
-            )
+            result = result_model.model_validate(response.result_payload)
             if not isinstance(result, TaskResult):
                 raise TypeError(
-                    f"Result model for task {response.task_kind} did not return TaskResult"
+                    f"Result model for task {request.task_kind} did not return TaskResult"
                 )
         except Exception as exc:
             return attempt.full_error_record(

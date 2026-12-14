@@ -11,7 +11,9 @@ from atomforge_core.model.spec import ModelSpec
 from atomforge_core.protocol.response import (
     ErrorResponse,
     IncompatibilityResponse,
+    InitModelResponse,
     ShutdownResponse,
+    TaskResponse,
 )
 from atomforge_core.protocol.request import ShutdownRequest
 from atomforge_core.provenance import EnvironmentProvenance, payload_hash
@@ -263,10 +265,10 @@ def test_execute_model_free_does_not_prepare_model(backend, mocker):
 
     class MockResponse:
         operation = "task"
-        task_kind = "fake-task-only"
+        task_kind = "task-only"
         request_id = "1"
         result_payload = {
-            "kind": "fake-task-only",
+            "kind": "task-only",
             "doubled_value": 18,
             "used_model": False,
             "resource_accelerator": None,
@@ -320,10 +322,10 @@ def test_execute_model_free_attaches_provenance(backend, mocker):
 
     class MockResponse:
         operation = "task"
-        task_kind = "fake-task-only"
+        task_kind = "task-only"
         request_id = "1"
         result_payload = {
-            "kind": "fake-task-only",
+            "kind": "task-only",
             "doubled_value": 18,
             "used_model": False,
             "resource_accelerator": None,
@@ -365,10 +367,10 @@ def test_try_execute_model_free_returns_success_record(backend, mocker):
 
     class MockResponse:
         operation = "task"
-        task_kind = "fake-task-only"
+        task_kind = "task-only"
         request_id = "1"
         result_payload = {
-            "kind": "fake-task-only",
+            "kind": "task-only",
             "doubled_value": 18,
             "used_model": False,
             "resource_accelerator": None,
@@ -511,7 +513,7 @@ def test_try_execute_records_worker_incompatibility(backend, mocker):
         "atomforge.backend.subprocess.backend._send_request_and_get_response",
         return_value=IncompatibilityResponse(
             request_id="1",
-            task_kind="fake-task-only",
+            task_kind="task-only",
             reason="worker says unsupported",
         ),
     )
@@ -544,9 +546,9 @@ def test_try_execute_records_result_validation_failure(backend, mocker):
 
     class MockResponse:
         operation = "task"
-        task_kind = "fake-task-only"
+        task_kind = "task-only"
         request_id = "1"
-        result_payload = {"kind": "fake-task-only"}
+        result_payload = {"kind": "task-only"}
 
     mocker.patch(
         "atomforge.backend.subprocess.backend._send_request_and_get_response",
@@ -680,9 +682,43 @@ def test_prepare_model_rejects_unexpected_response(backend, mocker):
     assert backend.prepared_models == {}
 
 
-def test_try_execute_reports_unexpected_task_response(backend, mocker):
-    # Before the typing pass, a response that was neither a task result, an
-    # error nor an incompatibility failed on a missing attribute.
+@pytest.mark.parametrize(
+    ("response", "message"),
+    [
+        (
+            InitModelResponse(
+                request_id="1",
+                model_session_id="model-session",
+                resolved_resources=ResolvedResources(
+                    accelerator="cpu", precision="f64"
+                ),
+            ),
+            "Expected task response, got init_model",
+        ),
+        (
+            TaskResponse(
+                request_id="1",
+                task_kind="other-task",
+                result_payload={
+                    "kind": "other-task",
+                    "doubled_value": 18,
+                    "used_model": False,
+                    "resource_accelerator": None,
+                },
+            ),
+            "Expected response for task 'task-only', got 'other-task'",
+        ),
+        (
+            IncompatibilityResponse(
+                request_id="1", task_kind="other-task", reason="unsupported"
+            ),
+            "Expected response for task 'task-only', got 'other-task'",
+        ),
+    ],
+)
+def test_try_execute_reports_unexpected_task_response(
+    backend, mocker, response, message
+):
     task = TaskOnlySpec(value=9)
     env_spec = EnvironmentSpec(name="task-only-env")
 
@@ -699,28 +735,27 @@ def test_try_execute_reports_unexpected_task_response(backend, mocker):
         return_value=make_environment_session(env_spec, mock_env_subprocess),
     )
 
-    class MockResponse:
-        operation = "init_model"
-        request_id = "1"
-
     mocker.patch(
         "atomforge.backend.subprocess.backend._send_request_and_get_response",
-        return_value=MockResponse(),
+        return_value=response,
     )
 
     record = backend.try_execute(task)
 
     assert record.status == "error"
     assert record.phase == "task_execution"
+    assert record.result is None
+    assert record.error is not None
     assert record.error.error_type == "UnexpectedResponse"
-    assert "got init_model" in record.error.message
+    assert record.error.message == message
+    backend._task_registry.get.assert_called_once_with(task.kind)
 
 
 def test_mismatched_result_model_fails_before_the_environment(backend, mocker):
     # The spec says TaskSpec[SinglePointResult]; the registration names
     # OptimizeResult. execute would type its result as the former and return
     # the latter, so the task is rejected before any work starts.
-    from typing import Literal
+    from typing import Generic, Literal, TypeVar
 
     from atomforge_builtins.model.ase_lj import LennardJones
     from atomforge_builtins.task.single_point.result import SinglePointResult
@@ -728,11 +763,16 @@ def test_mismatched_result_model_fails_before_the_environment(backend, mocker):
     from atomforge_core.registry.symbol_path import SymbolPath
     from atomforge_runtime.registry.task.task_registration import TaskRegistration
 
-    class MismatchedTask(TaskSpec[SinglePointResult]):
+    Result = TypeVar("Result", bound=TaskResult)
+
+    class GenericTask(TaskSpec[Result], Generic[Result]):
         kind: Literal["mismatched"] = "mismatched"
 
         def required_model_properties(self) -> frozenset[Property]:
             return frozenset({Property.ENERGY})
+
+    class MismatchedTask(GenericTask[SinglePointResult]):
+        pass
 
     backend._task_registry._register(
         TaskRegistration(
