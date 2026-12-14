@@ -10,7 +10,7 @@ from atomforge_core.model.spec import ModelSpecT
 
 
 class ModelExecutor(ABC, Generic[ModelSpecT]):
-    def __init__(self, spec: ModelSpecT, resolved_resources: ResolvedResources):
+    def __init__(self, spec: ModelSpecT, resolved_resources: ResolvedResources) -> None:
         self.spec = spec
         self.resolved_resources = resolved_resources
 

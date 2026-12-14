@@ -6,5 +6,5 @@ from atomforge_core.env.factory import (
 
 AtomicDescriptorEnvironmentFactory = environment_factory_from_callable(
     lambda spec: EnvironmentSpec(name="atomic_descriptor"),
-    DependencySummary(base_requirements=[]),
+    DependencySummary(base_requirements=()),
 )

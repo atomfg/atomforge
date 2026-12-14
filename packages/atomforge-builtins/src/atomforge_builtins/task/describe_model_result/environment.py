@@ -8,5 +8,5 @@ from atomforge_core.env.factory import (
 # environment name is not part of its hash).
 DescribeModelResultEnvironmentFactory = environment_factory_from_callable(
     lambda spec: EnvironmentSpec(name="describe_model_result"),
-    DependencySummary(base_requirements=[]),
+    DependencySummary(base_requirements=()),
 )

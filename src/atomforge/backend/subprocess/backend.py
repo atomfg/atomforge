@@ -3,7 +3,7 @@ from __future__ import annotations
 import logging
 import time
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self, cast
 
 from atomforge.backend.subprocess._environment import (
     get_environment_session as _get_environment_session,
@@ -35,12 +35,15 @@ from atomforge_core.provenance import ExecutionErrorRecord, ExecutionRecord
 from atomforge_core.resources.resource_models import ExecutionResources
 from atomforge_core.task.execution_policy import ExecutionPolicy
 from atomforge_core.task.result import TaskResult
-from atomforge_core.task.spec import TaskSpec
+from atomforge_core.protocol.response import ResponseMessage
+from atomforge_core.task.spec import ResultT, TaskSpec
 from atomforge_runtime.registry.model.model_registry import ModelRegistry
 from atomforge_runtime.registry.task.task_registry import TaskRegistry
 from atomforge_runtime.task.resolution import resolve_host_execution
 
 if TYPE_CHECKING:
+    from types import TracebackType
+
     from atomforge.backend.subprocess._environment import PreparedEnvironmentSession
     from atomforge.backend.subprocess._model_session import PreparedModelSession
     from atomforge.backend.subprocess._transport import EnvSubprocess
@@ -48,7 +51,7 @@ if TYPE_CHECKING:
 logger = logging.getLogger(__name__)
 
 
-def _diagnostics_of(response) -> WorkerDiagnostics | None:
+def _diagnostics_of(response: ResponseMessage) -> WorkerDiagnostics | None:
     diagnostics = getattr(response, "diagnostics", None)
     return diagnostics if isinstance(diagnostics, WorkerDiagnostics) else None
 
@@ -127,6 +130,10 @@ class SubprocessBackend:
 
         if response.operation == "error":
             raise RuntimeError(response.error or "Worker returned an unknown error")
+        if response.operation != "init_model":
+            raise RuntimeError(
+                f"Expected init_model response, got {response.operation}"
+            )
 
         _cache_prepared_model_session(
             model_spec=model_spec,
@@ -138,16 +145,25 @@ class SubprocessBackend:
 
     def execute(
         self,
-        task: TaskSpec,
+        task: TaskSpec[ResultT],
         model: ModelSpec | None = None,
         exec_resources: ExecutionResources | None = None,
         timeout: float | None = None,
-    ) -> TaskResult:
+    ) -> ResultT:
+        """Execute a task and return its result, typed by the task
+        (``SinglePoint`` gives a ``SinglePointResult``); raises on failure.
+
+        ``ValueError`` for invalid input or an incompatible model,
+        ``RuntimeError`` for anything else. :meth:`try_execute` returns the
+        failure as a record instead.
+        """
         record = self.try_execute(
             task, model=model, exec_resources=exec_resources, timeout=timeout
         )
         if record.status == "success" and record.result is not None:
-            return record.result
+            # The task's registration checks its result model against the
+            # spec's declared result type before the worker runs.
+            return cast("ResultT", record.result)
 
         message = (
             record.error.message
@@ -222,6 +238,17 @@ class SubprocessBackend:
                     message=report.reason or "Task is not executable",
                 ),
             )
+        try:
+            # Loading checks the result model against the spec's type
+            # parameter: a task that declares two result types fails here,
+            # before an environment is built.
+            result_model = task_registration.load_result_model()
+        except Exception as exc:
+            return attempt.partial_record(
+                status="error",
+                phase="input_validation",
+                error=error_from_exception(exc),
+            )
 
         env_spec = None
         try:
@@ -281,6 +308,28 @@ class SubprocessBackend:
                 wall_time_s=wall_time_s,
                 error=error_from_worker(response),
             )
+        if (
+            response.operation != "task" and response.operation != "incompatibility"
+        ) or response.task_kind != request.task_kind:
+            if response.operation == "task" or response.operation == "incompatibility":
+                message = (
+                    f"Expected response for task {request.task_kind!r}, "
+                    f"got {response.task_kind!r}"
+                )
+            else:
+                message = f"Expected task response, got {response.operation}"
+            return attempt.full_error_record(
+                status="error",
+                phase="task_execution",
+                env_session=env_session,
+                resolved_resources=resolved_resources,
+                ended_at=ended_at,
+                wall_time_s=wall_time_s,
+                error=ExecutionErrorRecord(
+                    error_type="UnexpectedResponse",
+                    message=message,
+                ),
+            )
         if response.operation == "incompatibility":
             return attempt.full_error_record(
                 status="incompatibility",
@@ -296,13 +345,10 @@ class SubprocessBackend:
             )
 
         try:
-            registration = self._task_registry.get(response.task_kind)
-            result = registration.load_result_model().model_validate(
-                response.result_payload
-            )
+            result = result_model.model_validate(response.result_payload)
             if not isinstance(result, TaskResult):
                 raise TypeError(
-                    f"Result model for task {response.task_kind} did not return TaskResult"
+                    f"Result model for task {request.task_kind} did not return TaskResult"
                 )
         except Exception as exc:
             return attempt.full_error_record(
@@ -364,13 +410,12 @@ class SubprocessBackend:
             )
 
         attempt.model_preparation_diagnostics = _diagnostics_of(init_response)
-        error_record = self._model_preparation_error_record(
-            attempt=attempt,
-            env_session=env_session,
-            init_response=init_response,
-        )
-        if error_record is not None:
-            return None, error_record
+        if init_response.operation != "init_model":
+            return None, self._model_preparation_error_record(
+                attempt=attempt,
+                env_session=env_session,
+                init_response=init_response,
+            )
 
         _cache_prepared_model_session(
             model_spec=attempt.model,
@@ -386,10 +431,8 @@ class SubprocessBackend:
         *,
         attempt: ExecutionAttempt,
         env_session: PreparedEnvironmentSession,
-        init_response,
-    ) -> ExecutionRecord | None:
-        if init_response.operation == "init_model":
-            return None
+        init_response: ResponseMessage,
+    ) -> ExecutionRecord:
         if init_response.operation == "error":
             error = error_from_worker(init_response)
         else:
@@ -451,8 +494,13 @@ class SubprocessBackend:
         for env_key in list(self.env_subprocesses.keys()):
             self.send_shutdown(env_key)
 
-    def __enter__(self):
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, exc_type, exc_val, exc_tb):
+    def __exit__(
+        self,
+        exc_type: type[BaseException] | None,
+        exc_val: BaseException | None,
+        exc_tb: TracebackType | None,
+    ) -> None:
         self.shutdown()

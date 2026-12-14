@@ -25,6 +25,8 @@ from atomforge_core.task.spec import TaskSpec
 if TYPE_CHECKING:
     from atomforge.backend.subprocess._environment import PreparedEnvironmentSession
     from atomforge.backend.subprocess.backend import SubprocessBackend
+    from atomforge_core.protocol.response import ErrorResponse
+    from atomforge_core.provenance import Provenance
 
 
 def end_timing(started_perf: float) -> tuple[datetime, float]:
@@ -45,7 +47,7 @@ def error_from_exception(exc: Exception) -> ExecutionErrorRecord:
     )
 
 
-def error_from_worker(response) -> ExecutionErrorRecord:
+def error_from_worker(response: ErrorResponse) -> ExecutionErrorRecord:
     return ExecutionErrorRecord(
         error_type="WorkerError",
         message=response.error or "Worker returned an unknown error",
@@ -63,12 +65,6 @@ class ExecutionAttempt:
     started_perf: float
     model_preparation_diagnostics: WorkerDiagnostics | None = None
     task_diagnostics: WorkerDiagnostics | None = None
-
-    def _diagnostics_fields(self) -> dict[str, WorkerDiagnostics | None]:
-        return {
-            "model_preparation_diagnostics": self.model_preparation_diagnostics,
-            "task_diagnostics": self.task_diagnostics,
-        }
 
     def input_error(self, message: str) -> ExecutionRecord:
         return self.partial_record(
@@ -126,7 +122,8 @@ class ExecutionAttempt:
             phase=phase,
             partial_provenance=partial,
             error=error,
-            **self._diagnostics_fields(),
+            model_preparation_diagnostics=self.model_preparation_diagnostics,
+            task_diagnostics=self.task_diagnostics,
         )
 
     def full_provenance(
@@ -136,7 +133,7 @@ class ExecutionAttempt:
         resolved_resources: ResolvedResources | None,
         ended_at: datetime,
         wall_time_s: float,
-    ):
+    ) -> Provenance:
         return build_provenance(
             task=self.task,
             model=self.model,
@@ -170,7 +167,8 @@ class ExecutionAttempt:
                 wall_time_s=wall_time_s,
             ),
             error=error,
-            **self._diagnostics_fields(),
+            model_preparation_diagnostics=self.model_preparation_diagnostics,
+            task_diagnostics=self.task_diagnostics,
         )
 
     def success_record(
@@ -193,5 +191,6 @@ class ExecutionAttempt:
             phase="task_execution",
             result=attach_provenance(result, provenance),
             provenance=provenance,
-            **self._diagnostics_fields(),
+            model_preparation_diagnostics=self.model_preparation_diagnostics,
+            task_diagnostics=self.task_diagnostics,
         )

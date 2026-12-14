@@ -4,6 +4,7 @@ from atomforge.env.base.provider import EnvironmentProvider
 from atomforge.backend.subprocess._transport import EnvSubprocess
 from atomforge_core.env.env import EnvironmentSpec
 from atomforge_core.model.spec import ModelSpec
+from atomforge_core.task.spec import TaskSpec
 from atomforge_core.provenance import EnvironmentProvenance
 from atomforge_runtime.registry.model.model_registry import ModelRegistry
 from atomforge_runtime.registry.task.task_registry import TaskRegistry
@@ -51,6 +52,8 @@ def get_environment_session(
 
     handle = environment_provider.ensure_environment(env_spec)
     info = environment_provider.inspect_environment(handle)
+    if info.python_executable is None:
+        raise RuntimeError(f"Environment {env_key} has no Python executable")
     env_subprocess = EnvSubprocess(info.python_executable, name=env_key)
     environment_provenance = environment_provider.build_provenance(env_spec, handle)
     prepared = PreparedEnvironmentSession(
@@ -66,7 +69,7 @@ def get_environment_session(
 
 def retrieve_environment_session(
     *,
-    task,
+    task: TaskSpec,
     model_spec: ModelSpec | None,
     task_registry: TaskRegistry,
     model_registry: ModelRegistry,

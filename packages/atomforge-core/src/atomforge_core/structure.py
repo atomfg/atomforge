@@ -1,5 +1,7 @@
 from typing import Any
 
+from typing_extensions import Self
+
 from pydantic import BaseModel, field_validator, model_validator, Field
 
 
@@ -19,8 +21,11 @@ class StructureData(BaseModel):
     numbers: list[int] = Field(
         ..., description="List of atomic numbers corresponding to each position."
     )
-    pbc: list[bool, bool, bool] = Field(
-        ..., description="Periodic boundary conditions in each direction."
+    pbc: list[bool] = Field(
+        ...,
+        min_length=3,
+        max_length=3,
+        description="Periodic boundary conditions in each direction.",
     )
 
     spin_multiplicity: int | None = Field(
@@ -33,7 +38,7 @@ class StructureData(BaseModel):
     )
 
     @field_validator("positions")
-    def validate_positions(cls, value):
+    def validate_positions(cls, value: list[list[float]]) -> list[list[float]]:
         if not isinstance(value, list) or not all(
             isinstance(pos, list) and len(pos) == 3 for pos in value
         ):
@@ -43,7 +48,7 @@ class StructureData(BaseModel):
         return value
 
     @field_validator("cell")
-    def validate_cell(cls, value):
+    def validate_cell(cls, value: list[list[float]]) -> list[list[float]]:
         if (
             not isinstance(value, list)
             or len(value) != 3
@@ -55,7 +60,7 @@ class StructureData(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def validate_numbers_and_positions(self):
+    def validate_numbers_and_positions(self) -> Self:
         if len(self.numbers) != len(self.positions):
             raise ValueError(
                 "The length of numbers must match the length of positions."

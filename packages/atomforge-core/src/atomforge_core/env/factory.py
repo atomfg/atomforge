@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
-from typing import Callable, Generic, TypeVar, ClassVar
+from typing import Any, Callable, Generic, TypeVar, ClassVar
 from typing_extensions import Self
 
 from atomforge_core.env.env import EnvironmentSpec
@@ -117,8 +117,10 @@ def environment_factory_from_callable(
     if not callable(func):
         raise ValueError("Provided environment factory must be callable")
 
-    class CallableEnvironmentFactory(EnvironmentFactory[SpecT]):
-        def build(self, spec: SpecT) -> EnvironmentSpec:
+    # Not parametrized: SpecT is the enclosing function's, and a class cannot
+    # bind it again.
+    class CallableEnvironmentFactory(EnvironmentFactory):
+        def build(self, spec: Any) -> EnvironmentSpec:
             return func(spec)
 
     factory_cls = CallableEnvironmentFactory

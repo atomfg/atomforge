@@ -6,5 +6,5 @@ from atomforge_core.env.factory import (
 
 SinglePointEnvironmentFactory = environment_factory_from_callable(
     lambda spec: EnvironmentSpec(name="single_point"),
-    DependencySummary(base_requirements=[]),
+    DependencySummary(base_requirements=()),
 )

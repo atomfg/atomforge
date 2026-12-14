@@ -1,5 +1,5 @@
 import json
-from importlib.metadata import PackageNotFoundError, distribution
+from importlib.metadata import Distribution, PackageNotFoundError, distribution
 from pathlib import Path
 from urllib.parse import unquote, urlparse
 
@@ -13,7 +13,7 @@ def _file_url_to_path(url: str) -> Path:
     return Path(unquote(parsed.path)).resolve()
 
 
-def _read_direct_url(dist) -> dict | None:
+def _read_direct_url(dist: Distribution) -> dict | None:
     """The PEP 610 record of where a distribution was installed from, if any."""
     direct_url_text = dist.read_text("direct_url.json")
     if direct_url_text is None:
@@ -74,7 +74,7 @@ def resolve_dependency(requirement_name: str) -> tuple[str, bool]:
 
 
 class ResolvedDependency(Requirement):
-    def __init__(self, requirement: str, exact: bool = False):
+    def __init__(self, requirement: str, exact: bool = False) -> None:
         editable = False
         if exact:
             requirement, editable = resolve_dependency(requirement)

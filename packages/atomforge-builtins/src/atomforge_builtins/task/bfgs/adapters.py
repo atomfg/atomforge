@@ -1,27 +1,44 @@
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import TYPE_CHECKING
+
 from atomforge_core.model.executor import ModelExecutor
 from atomforge_core.property import Property
 from atomforge_core.structure import StructureData
+
+if TYPE_CHECKING:
+    from ase import Atoms
+    from ase.calculators.calculator import Calculator
 
 
 class ModelCalculatorAdapter:
     implemented_properties = ["energy", "forces"]
 
-    def __new__(cls, model_executor: ModelExecutor):
+    def __new__(cls, model_executor: ModelExecutor) -> Calculator:
         from ase.calculators.calculator import Calculator
 
         class ASEModelCalculatorAdapter(Calculator):
             implemented_properties = cls.implemented_properties
 
-            def __init__(self, executor: ModelExecutor):
+            def __init__(self, executor: ModelExecutor) -> None:
                 super().__init__()
                 self.model_executor = executor
 
-            def calculate(self, atoms, properties=None, system_changes=None):
+            def calculate(
+                self,
+                atoms: Atoms | None = None,
+                properties: Sequence[str] | None = None,
+                system_changes: Sequence[str] | None = None,
+            ) -> None:
                 import numpy as np
 
+                atoms = atoms if atoms is not None else self.atoms
+                if atoms is None:
+                    raise ValueError("No atoms to calculate.")
                 structure = convert_to_structure(atoms)
                 model_result = self.model_executor.compute(
-                    structure, {Property.ENERGY, Property.FORCES}
+                    structure, frozenset({Property.ENERGY, Property.FORCES})
                 )
                 self.results["energy"] = model_result.energy
                 # ModelResult.forces is a nested list; ASE needs an array.
@@ -36,7 +53,7 @@ CHARGE_KEY = "charge"
 SPIN_KEY = "spin"
 
 
-def convert_to_atoms(structure: StructureData):
+def convert_to_atoms(structure: StructureData) -> Atoms:
     from ase import Atoms
 
     atoms = Atoms(
@@ -52,7 +69,7 @@ def convert_to_atoms(structure: StructureData):
     return atoms
 
 
-def convert_to_structure(atoms) -> StructureData:
+def convert_to_structure(atoms: Atoms) -> StructureData:
     return StructureData(
         numbers=atoms.get_atomic_numbers().tolist(),
         positions=atoms.get_positions().tolist(),

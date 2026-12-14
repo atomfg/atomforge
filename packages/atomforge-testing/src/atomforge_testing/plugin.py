@@ -85,7 +85,7 @@ def pytest_collection_modifyitems(
     for item in items:
         if item.get_closest_marker("atomforge_local_weights") is None:
             continue
-        case = getattr(item.cls, "manifest_case", None)
+        case = getattr(getattr(item, "cls", None), "manifest_case", None)
         if case is not None and not _declares_weights(case):
             deselected.append(item)
     if deselected:

@@ -9,12 +9,15 @@ from atomforge_core.model.executor import ModelExecutor
 from atomforge_core.model.metadata import VariantInfo
 from atomforge_core.model.result import ModelResult
 from atomforge_core.property import Property
+from atomforge_core.model.spec import ModelSpec
 from atomforge_core.structure import StructureData
 from atomforge_core.structure_support import check_structure_support
 from atomforge_runtime.registry.model.model_registration import ModelRegistration
 
 
-def variant_info_for(registration: ModelRegistration, spec) -> VariantInfo:
+def variant_info_for(
+    registration: ModelRegistration[Any], spec: ModelSpec
+) -> VariantInfo:
     """The variant's declared facts; an empty VariantInfo (no declared
     support, reads neither charge nor spin) when the manifest has no
     ``variant_info``."""

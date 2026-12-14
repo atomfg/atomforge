@@ -5,6 +5,6 @@ from atomforge_core.env.factory import (
 )
 
 OptimizeEnvironmentFactory = environment_factory_from_callable(
-    lambda spec: EnvironmentSpec(name="optimize", requirements=["ase"]),
-    DependencySummary(base_requirements=["ase"]),
+    lambda spec: EnvironmentSpec(name="optimize", requirements=("ase",)),
+    DependencySummary(base_requirements=("ase",)),
 )

@@ -8,6 +8,6 @@ class TaskCapabilitySpec:
     required: frozenset[Property]
     optional: frozenset[Property] = frozenset()
 
-    def __post_init__(self):
+    def __post_init__(self) -> None:
         if self.required.intersection(self.optional):
             raise ValueError("A property cannot be both required and optional.")

@@ -6,7 +6,7 @@ from atomforge.cli.task import task_cli
 
 
 @click.group(name="atomforge")
-def main():
+def main() -> None:
     pass
 
 

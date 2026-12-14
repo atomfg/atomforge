@@ -5,10 +5,12 @@ from pydantic import Field
 from atomforge_core.structure import StructureData
 from atomforge_core.task.spec import TaskSpec
 
+from atomforge_builtins.task.bfgs.result import BFGSResult
+
 from atomforge_builtins.task.bfgs.definitions import KIND
 
 
-class BFGS(TaskSpec):
+class BFGS(TaskSpec[BFGSResult]):
     kind: Literal["bfgs"] = KIND
     structure: StructureData
     fmax: float = 0.05

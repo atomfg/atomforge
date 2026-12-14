@@ -6,7 +6,7 @@ from atomforge_core.env.factory import (
 
 AnalyzeSymmetryEnvironmentFactory = environment_factory_from_callable(
     lambda spec: EnvironmentSpec(
-        name="analyze_symmetry", requirements=["ase", "pymatgen"]
+        name="analyze_symmetry", requirements=("ase", "pymatgen")
     ),
-    DependencySummary(base_requirements=["ase", "pymatgen"]),
+    DependencySummary(base_requirements=("ase", "pymatgen")),
 )

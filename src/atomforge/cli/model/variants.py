@@ -1,3 +1,8 @@
+from __future__ import annotations
+
+from collections.abc import Callable, Iterable, Sequence
+from typing import TYPE_CHECKING, Any
+
 import rich_click as click
 from rich.console import Console
 from rich.table import Table
@@ -5,8 +10,19 @@ from rich.table import Table
 from atomforge.cli.model._support import support_text
 from atomforge.cli.model.main import model_cli
 
+if TYPE_CHECKING:
+    from atomforge_core.model.metadata import VariantInfo
+    from atomforge_core.model.spec import ModelSpec
+    from atomforge_core.property import Property
+    from atomforge_core.resources.resource_caps import ResourceCapabilities
+    from atomforge_runtime.registry.model.model_registration import (
+        ModelRegistration,
+    )
 
-def _info_cells(variant_info, spec) -> list[str]:
+
+def _info_cells(
+    variant_info: Callable[[ModelSpec], VariantInfo] | None, spec: ModelSpec
+) -> list[str]:
     if variant_info is None:
         return []
     info = variant_info(spec)
@@ -17,7 +33,7 @@ def _info_cells(variant_info, spec) -> list[str]:
     ]
 
 
-def _precisions(capabilities) -> str:
+def _precisions(capabilities: ResourceCapabilities) -> str:
     if capabilities.precision is None:
         return ""
     if isinstance(capabilities.precision, list):
@@ -28,11 +44,13 @@ def _precisions(capabilities) -> str:
     )
 
 
-def _properties(properties) -> str:
+def _properties(properties: Iterable[Property]) -> str:
     return ", ".join(sorted(prop.value for prop in properties))
 
 
-def _declaration_cells(handle, specs) -> tuple[list[str], list[list[str]]]:
+def _declaration_cells(
+    handle: ModelRegistration[Any], specs: Sequence[ModelSpec]
+) -> tuple[list[str], list[list[str]]]:
     """Columns for the declarations that differ between variants (none when
     every variant declares the same)."""
     capabilities = [handle.load_resource_capabilities(spec) for spec in specs]
@@ -59,7 +77,7 @@ def _declaration_cells(handle, specs) -> tuple[list[str], list[list[str]]]:
     help="List the variants (trained models) of a model kind, by variant id.",
 )
 @click.argument("model_kind")
-def variants_command(model_kind: str):
+def variants_command(model_kind: str) -> None:
     from atomforge_runtime.registry.model.model_registry import ModelRegistry
 
     console = Console()

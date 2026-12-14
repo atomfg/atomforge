@@ -26,7 +26,8 @@ import tempfile
 import warnings
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Iterator, TextIO
+from collections.abc import Generator
+from typing import BinaryIO, TextIO
 
 DEFAULT_MAX_OUTPUT_CHARS = 20_000
 MAX_DISTINCT_WARNINGS = 50
@@ -102,7 +103,15 @@ class _WarningCounter:
         self.counts: Counter[str] = Counter()
         self.omitted = 0
 
-    def showwarning(self, message, category, filename, lineno, file=None, line=None):
+    def showwarning(
+        self,
+        message: Warning | str,
+        category: type[Warning],
+        filename: str,
+        lineno: int,
+        file: TextIO | None = None,
+        line: str | None = None,
+    ) -> None:
         text = f"{category.__name__}: {message}"
         if text in self.counts or len(self.counts) < MAX_DISTINCT_WARNINGS:
             self.counts[text] += 1
@@ -141,7 +150,7 @@ class _TailBuffer(io.TextIOBase):
         return self._text
 
 
-def _read_tail(file, max_chars: int) -> tuple[str, bool]:
+def _read_tail(file: BinaryIO, max_chars: int) -> tuple[str, bool]:
     """Read at most the last ~``max_chars`` characters of a binary file."""
     max_bytes = 4 * max_chars  # UTF-8 uses at most 4 bytes per character
     size = file.seek(0, os.SEEK_END)
@@ -160,7 +169,7 @@ def _tail(text: str, max_chars: int, truncated: bool) -> tuple[str | None, bool]
 @contextlib.contextmanager
 def capture_output(
     *, fd_level: bool, max_chars: int = DEFAULT_MAX_OUTPUT_CHARS
-) -> Iterator[CapturedOutput]:
+) -> Generator[CapturedOutput, None, None]:
     """Capture warnings and output produced inside the block.
 
     With ``fd_level=False`` only Python-level ``sys.stdout``/``sys.stderr``
@@ -181,7 +190,9 @@ def capture_output(
     with contextlib.ExitStack() as stack:
         stack.enter_context(warnings.catch_warnings())
         warnings.simplefilter("always")
-        warnings.showwarning = warning_counter.showwarning
+        # Replacing warnings.showwarning is the documented hook; ty treats the
+        # stub's function as not reassignable.
+        warnings.showwarning = warning_counter.showwarning  # ty: ignore[invalid-assignment]
 
         tmp = None
         saved_fds: tuple[int, int] | None = None

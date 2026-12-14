@@ -1,5 +1,5 @@
 from __future__ import annotations
-from typing import Mapping
+from typing import Iterable, Mapping
 
 from packaging.requirements import Requirement
 from packaging.specifiers import InvalidSpecifier, SpecifierSet
@@ -75,12 +75,14 @@ class EnvironmentSpec(BaseModel):
 
     @field_validator("requirements", "channels", mode="before")
     @classmethod
-    def normalize_string_collections(cls, value):
+    def normalize_string_collections(cls, value: Iterable[str]) -> tuple[str, ...]:
         return tuple(sorted(set(value)))
 
     @field_validator("provider_requirements", mode="before")
     @classmethod
-    def normalize_provider_requirements(cls, value):
+    def normalize_provider_requirements(
+        cls, value: Iterable[object] | None
+    ) -> tuple[str, ...]:
         if value is None:
             return ()
         if isinstance(value, str):
@@ -98,7 +100,7 @@ class EnvironmentSpec(BaseModel):
 
     @field_validator("python", mode="before")
     @classmethod
-    def normalize_python_version(cls, value):
+    def normalize_python_version(cls, value: str | None) -> str | None:
         if value is None:
             return None
         value = value.strip()

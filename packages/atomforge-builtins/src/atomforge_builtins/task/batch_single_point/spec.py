@@ -6,10 +6,12 @@ from atomforge_core.property import Property
 from atomforge_core.structure import StructureData
 from atomforge_core.task.spec import TaskSpec
 
+from atomforge_builtins.task.batch_single_point.result import BatchSinglePointResult
+
 from atomforge_builtins.task.batch_single_point.definitions import KIND
 
 
-class BatchSinglePoint(TaskSpec):
+class BatchSinglePoint(TaskSpec[BatchSinglePointResult]):
     kind: Literal["batch_single_point"] = KIND
     structures: tuple[StructureData, ...]
     properties: frozenset[Property] = Field(
@@ -28,21 +30,20 @@ class BatchSinglePoint(TaskSpec):
         elif len(properties) == 0:
             raise ValueError("At least one property must be requested.")
 
-        if any(isinstance(p, str) for p in properties):
-            properties = [
-                Property(p.lower()) if isinstance(p, str) else p for p in properties
-            ]
-
-        properties = frozenset(properties)
+        requested = frozenset(
+            Property(p.lower()) if isinstance(p, str) else p for p in properties
+        )
         allowed = frozenset({Property.ENERGY, Property.FORCES})
-        if not properties.issubset(allowed):
+        if not requested.issubset(allowed):
             raise ValueError(
-                f"Invalid properties: {properties - allowed}. Valid properties are: {allowed}"
+                f"Invalid properties: {requested - allowed}. Valid properties are: {allowed}"
             )
 
-        return properties
+        return requested
 
     @field_validator("properties", mode="before")
     @classmethod
-    def validate_properties(cls, value):
+    def validate_properties(
+        cls, value: list[Property] | list[str] | frozenset[Property] | None
+    ) -> frozenset[Property]:
         return cls._normalize_properties(value)

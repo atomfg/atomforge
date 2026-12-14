@@ -4,7 +4,7 @@ from rich.table import Table
 
 
 @task_cli.command("list")
-def list_command():
+def list_command() -> None:
     """List all tasks."""
     from atomforge_runtime.registry.task.task_registry import TaskRegistry
 

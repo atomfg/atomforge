@@ -50,6 +50,7 @@ jobs:
           - test-cov-testing
           - test-cov-host
           - test-release
+          - typecheck
     name: ${{ matrix.suite }}
     steps:
       - uses: actions/checkout@v6

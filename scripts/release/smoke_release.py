@@ -32,6 +32,16 @@ if missing_tasks or missing_models:
     raise SystemExit(
         f"Missing entry points: tasks={sorted(missing_tasks)}, models={sorted(missing_models)}"
     )
+
+from importlib.resources import files
+
+untyped = [
+    package.__name__
+    for package in (atomforge, atomforge_builtins, atomforge_core, atomforge_runtime, atomforge_testing)
+    if not files(package.__name__).joinpath("py.typed").is_file()
+]
+if untyped:
+    raise SystemExit(f"Missing py.typed in: {untyped}")
 """
 
 
