@@ -1,6 +1,6 @@
 [project]
 name = "atomforge-runtime"
-version = "0.2.0"
+version = "0.2.1"
 description = "Atomforge runtime package."
 readme = "README.md"
 authors = [
@@ -10,7 +10,7 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.10"
 dependencies = [
-    "atomforge-core==0.2.0",
+    "atomforge-core==0.2.1",
     "pydantic>=2",
 ]
 
