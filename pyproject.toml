@@ -1,6 +1,6 @@
 [project]
 name = "atomfg"
-version = "0.2.0"
+version = "0.2.1"
 description = "Environment isolation and reproducibility for atomistic simulations."
 readme = "README.md"
 authors = [
@@ -10,9 +10,9 @@ license = "Apache-2.0"
 license-files = ["LICENSE"]
 requires-python = ">=3.11"
 dependencies = [
-    "atomforge-core==0.2.0",
-    "atomforge-runtime==0.2.0",
-    "atomforge-builtins==0.2.0",
+    "atomforge-core==0.2.1",
+    "atomforge-runtime==0.2.1",
+    "atomforge-builtins==0.2.1",
     "pydantic>=2",
     "rich",
     "uv>=0.11.7,<0.12",

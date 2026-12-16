@@ -1,6 +1,6 @@
 [project]
 name = "atomforge-core"
-version = "0.2.0"
+version = "0.2.1"
 description = "Atomforge core package, used in both runtime and atomforge."
 readme = "README.md"
 authors = [

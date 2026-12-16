@@ -13,7 +13,7 @@ wheels = [
 
 [[package]]
 name = "atomforge-core"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "../atomforge-core" }
 dependencies = [
     { name = "packaging" },
@@ -38,7 +38,7 @@ dev = [
 
 [[package]]
 name = "atomforge-runtime"
-version = "0.2.0"
+version = "0.2.1"
 source = { editable = "." }
 dependencies = [
     { name = "atomforge-core" },
