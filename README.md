@@ -53,6 +53,7 @@ atomforge builds the model's environment the first time it is used.
 - [Tutorials](https://atomfg.github.io/atomforge/tutorials/)
 - [Concepts](https://atomfg.github.io/atomforge/concepts/)
 - [Testing a model plugin](https://atomfg.github.io/atomforge/development/plugin-testing/)
+- [Changelog](https://github.com/atomfg/atomforge/blob/main/CHANGELOG.md)
 
 ## License
 
